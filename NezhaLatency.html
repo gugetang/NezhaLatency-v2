@@ -129,8 +129,11 @@ body.nl-strips-off .nl-home-strip { display: none !important; }
 }
 /* 流量进度条（合并进来的第 4 个脚本块）：整行显示——作为卡片的直接子元素、
    宽 100%，在横向卡片里换行独占一行，在纵向卡片里自然占满整行；位置在
-   延迟条之前（卡片倒数第二行），与上方内容隔开 */
-.nl-traffic-row { margin-top: 8px; }
+   延迟条之前（卡片倒数第二行），与上方内容隔开。横向卡片模式下与延迟条
+   一样左缩进对齐上方「系统」列（JS 实测统计区左边缘设 padding-left，见
+   alignTrafficRow）；box-sizing 使缩进不撑破整行，右侧轮换文字与进度条
+   随内容宽自适应；纵向卡片不缩进。 */
+.nl-traffic-row { margin-top: 8px; box-sizing: border-box; }
 
 /* 首页卡片延迟条：地区实时值（按后端服务前缀动态分组，各一行），只作展示，不可点 */
 .nl-home-strip { border-top: 1px solid var(--nl-border); padding-top: 8px; width: 100%; box-sizing: border-box; }
@@ -840,7 +843,9 @@ var NezhaLatencyConfig = Object.assign({
 // 合并时与上游 ziwiwiz/nezha-ui@main 同一文件一字不差；只改了两处：
 // (1) 挂载位置：不再插到统计区后面（会挤进统计列），而是作为卡片的直接子
 //     元素、宽 100%、插在延迟条之前，整行显示；
-// (2) 元素多一个 nl-traffic-row class（样式见本文件 <style>，与上方内容隔开）。
+// (2) 元素多一个 nl-traffic-row class（样式见本文件 <style>，与上方内容隔开）；
+// (3) 横向卡片模式下流量行左缩进对齐上方「系统」列（alignTrafficRow，
+//     与延迟条 alignStripToStats 同一实测逻辑）。
 // 配置沿用站上已有的 window.TrafficScriptConfig（showTrafficStats /
 // interval / toggleInterval / duration / apiUrl / enableLog），删掉单独的
 // traffic-progress.js 引用行即可，配置块本身不用动。
@@ -1082,6 +1087,23 @@ var NezhaLatencyConfig = Object.assign({
     entry.contents = data.contents;
   }
 
+  // 横向卡片：流量行左缩进对齐上方统计区（「系统」列）左边缘，与延迟条
+  // alignStripToStats 同一实测逻辑：统计区是卡片的原生 div 子元素（非注入行），
+  // 实测它与流量行左边缘的距离设 padding-left，服务器名长短/桌面手机都自适应。
+  // 纵向卡片清除缩进。每次 render 都重测，React 重建/窗口缩放后自动跟上。
+  function alignTrafficRow(container, element) {
+    try {
+      if (!container.closest || !container.closest('.server-inline-list')) { element.style.paddingLeft = ''; return; }
+      let stats = null;
+      for (const ch of container.children) {
+        if (ch.tagName === 'DIV' && !ch.classList.contains('nl-traffic-row') && !ch.classList.contains('nl-home-strip')) { stats = ch; break; }
+      }
+      if (!stats) { element.style.paddingLeft = ''; return; }
+      const diff = stats.getBoundingClientRect().left - element.getBoundingClientRect().left;
+      element.style.paddingLeft = diff > 0 ? Math.round(diff) + 'px' : '';
+    } catch (e) {}
+  }
+
   function renderTrafficStats(trafficData) {
     if (destroyed) return;
 
@@ -1154,12 +1176,14 @@ var NezhaLatencyConfig = Object.assign({
         else container.appendChild(element);
         entry = { el: element, contents, fadeTimer: null };
         entries.set(id, entry);
+        alignTrafficRow(container, element);
       } else {
         if (!entry) {
           entry = { el: element, contents, fadeTimer: null };
           entries.set(id, entry);
         }
         updateEntry(entry, viewData);
+        alignTrafficRow(container, element);
       }
     }
 
