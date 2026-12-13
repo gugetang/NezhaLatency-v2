@@ -15,7 +15,7 @@ jsdelivr 上的 `NezhaLatency.js`。
 |---|---|---|
 | 1 | 首页卡片延迟条 | 每张服务器卡片底部，按后端服务前缀动态分组，每组一行。第一行分左右两半：左半是地区名 + 延迟值（延迟值右对齐到延迟柱右端），右半是丢包率（标签靠左、数值右对齐到丢包柱右端）；下面左右两条分段柱并排（左延迟、右丢包）。行名取后端服务的实际 service_name（如 SCCM-v4，不写死名字）。分段柱是最近 24 小时的历史：电脑 24 段（每段 1 小时），手机 12 段（相邻两小时合并成一段）。颜色：延迟绿 <200ms、黄 <300ms、红 ≥300ms；丢包青 <1%、黄 <5%、红 ≥5%。实时延迟取组内最近一个有效数据点，丢包取最近 1 小时；桶内无有效数据时该段为灰色，不编数值。条只作展示、不可点（点条会落到卡片本身，进官方服务器详情页）。卡片是 React 渲染、DOM 会重建，用 5 秒轮询 + MutationObserver 补挂，条始终在卡片最底部。 |
 | 2 | 离线处理 | 服务器离线显示 `--`；探针不可达但服务器在线时丢包 100.0%；无数据时显示 `--`，不编造数字。 |
-| 3 | 自动刷新 | 默认每 30 秒刷新卡片条数据（页面隐藏时暂停）；WebSocket 断线 5 秒后重连。 |
+| 3 | 自动刷新 | 延迟数据刷新频率跟随系统服务监控的检测间隔 `duration`（如系统设 30 秒，前端就 30 秒更新一次；口径与游客限制见「刷新频率口径」）；页面隐藏时跳过本轮；WebSocket 断线 5 秒后重连。 |
 | 4 | 延迟开关 | 官方工具栏的柱状图按钮（3 个无名图标按钮中的第 2 个，蓝色方块内 4 根升高的竖条）：点一下开关卡片条的显隐。它原来是展开/收起 6 张延迟柱状图（3×2：SCCM/SCCT/SCCU 的 v4/v6），接管后该功能不再生效，点它只开关卡片条。开时按钮高亮（绿描边）、关时变暗，title 提示当前状态；状态存 localStorage（`nl-strips-enabled`），刷新后保持。React 重建 DOM 后自动重新接管。 |
 | 5 | 卡片内流量进度条 | 每张服务器卡片内、延迟条之前，整行显示本周期流量：已用 / 总量（KiB/MiB/GiB/TiB，1024 进制）+ 进度条 + 周期时间信息（周期起止、百分比、下次更新、「N 天后，流量重置」，轮换显示）；每 60 秒刷新一次。开关见 `window.TrafficScriptConfig`（把流量显示开关设为 `false` 即可关闭，默认开启）。 |
 
@@ -71,7 +71,11 @@ var NezhaLatencyConfig = {
   wsServerUrl: '/api/v1/ws/server',
   serviceApi: '/api/v1/service',
   profileApi: '/api/v1/profile',
-  refreshSec: 30,              // 自动刷新间隔（秒），0 = 不自动刷新
+  refreshSec: 30,              // 兜底刷新间隔（秒）：拿不到系统检测间隔时用它；0 = 不自动刷新
+  followDuration: true,        // 延迟刷新跟随系统服务监控的检测间隔 duration；false = 固定用 refreshSec
+  avgPingCount: 2,             // 游客态推断用：历史落库间隔 = duration × avg_ping_count（面板 config.yaml 同名项，默认 2）
+  refreshMinSec: 5,            // 刷新间隔下限（秒），防检测间隔过小打爆接口
+  refreshMaxSec: 3600,         // 刷新间隔上限（秒）
   thresholds: { latencyGreen: 200, latencyAmber: 300, lossGreen: 1, lossAmber: 5 }, // 延迟绿 <200ms · 黄 <300ms；丢包绿 <1% · 黄 <5%
   attachCards: true,           // 尽力而为：给官方前端的服务器卡片底部加延迟条（按后端服务前缀动态分组，每行一组：组内最新有效点延迟 + 最近 1 小时丢包 + 最近 24 小时分段柱（手机 12 段、电脑 24 段）；条只作展示不可点；失败不影响页面）
   wsStaleSec: 90               // last_active 超过这么多秒未更新视为离线
@@ -79,7 +83,37 @@ var NezhaLatencyConfig = {
 ```
 
 也可以在页面里先定义 `window.NezhaLatencyConfig` 再加载本文件，会与默认配置合并。
-调试用：`window.NezhaLatency = { refresh, toggleStrips, config, state }`。
+调试用：`window.NezhaLatency = { refresh, toggleStrips, config, state }`
+（`state.refreshSec` / `state.refreshSource` 是当前生效的刷新间隔与来源）。
+
+## 刷新频率口径
+
+延迟卡片条的刷新频率跟随系统服务监控的检测间隔 `duration`：系统里设
+30 秒，前端就 30 秒更新一次；系统里改了间隔，下一轮加载后自动按新间隔
+调度。分三层获取，拿到哪层用哪层：
+
+1. **登录态（精确）**：`GET /api/v1/service/list`（仅登录）返回完整服务
+   配置行，含每项的 `duration`（秒）；多个服务取最小值，刷新不慢于最快
+   的那个检测。
+2. **游客态（推断）**：公开接口不给 `duration`（`GET /api/v1/service`
+   无此字段，游客版 `GET /api/v1/setting` 也没有），游客态拿不到真实
+   `duration`，只能推断：历史 `data_points` 的落库间隔 =
+   `duration × avg_ping_count`（面板 `config.yaml` 的 `avg_ping_count`，
+   默认 2；TCP/ICMP 探针攒够这么多次取平均才落库一次）。前端取最近
+   3 小时相邻点间隔的中位数作为落库间隔，除以配置 `avgPingCount`
+   还原 `duration`——例如落库间隔 60 秒、默认 `avgPingCount=2`，还原为
+   30 秒刷新，不会把 60 秒误当成检测间隔。若面板改过 `avg_ping_count`，
+   把配置里的 `avgPingCount` 改成同值推断才准。注意启用 TSDB 时 1d
+   历史有降采样（约 30 秒/点），推断可能偏小；这种面板建议把
+   `avgPingCount` 设为 1，或 `followDuration: false` 固定用 `refreshSec`。
+   间隔样本不足或太散（离线缺口等）时不推断，走下一层。
+3. **兜底**：都拿不到时用 `refreshSec`（默认 30 秒）。
+
+生效间隔夹在 [`refreshMinSec`, `refreshMaxSec`]（默认 5–3600 秒）内，
+防检测间隔过小打爆接口。`refreshSec: 0` = 不自动刷新；
+`followDuration: false` = 不跟随、固定用 `refreshSec`。
+卡片 DOM 的 5 秒补挂、流量进度条的 60 秒刷新与轮换不属于延迟数据刷新，
+不受此影响。
 
 ## 取数口径
 
@@ -130,7 +164,7 @@ max_latency, latency_notify}`。其中 `type`：**1=HTTP GET，2=ICMP ping，
 | `GET /api/v1/service/:id/history` | 公开，`?period=1d\|7d\|30d`（默认 1d） | `ServiceHistoryResponse{service_id, service_name, servers: [{server_id, server_name, stats: {avg_delay, up_percent, total_up, total_down, data_points: [{ts, delay, status}]}}]}`（`model/service_history_api.go:12-37`）。**游客只能查 1d**，否则返回 `unauthorized: only 1d data available for guests`（`cmd/dashboard/controller/service.go:171-174`） |
 | `GET /api/v1/server/:id/metrics` | 公开，`?metric=` 必填，`?period=1d\|7d\|30d` | 仅 TSDB 启用时有数据；本项目未使用 |
 | `GET /api/v1/server` | **仅登录** | 游客不要用；服务器列表请走上面的 WebSocket |
-| `GET /api/v1/service/list` | **仅登录** | 完整服务配置行；游客不要用 |
+| `GET /api/v1/service/list` | **仅登录** | 完整服务配置行（含 `duration`）；本文件登录态用它跟随刷新频率，游客不要用 |
 | `GET /api/v1/profile` | **仅登录（JWT，PAT 被禁）** | `200 + success:true` = 已登录；游客调用会 401，这是正常的。本文件只用它判断游客/会员 |
 | `GET /api/v1/setting` | 游客可读（精简版） | 游客只能看到 `ConfigForGuests`（含 `custom_code`）；`version` / `frontend_templates` 不对游客开放 |
 

@@ -30,7 +30,11 @@ var NezhaLatencyConfig = Object.assign({
   wsServerUrl: '/api/v1/ws/server',
   serviceApi: '/api/v1/service',
   profileApi: '/api/v1/profile',
-  refreshSec: 30,              // 自动刷新间隔（秒），0 = 不自动刷新
+  refreshSec: 30,              // 兜底刷新间隔（秒）：拿不到系统检测间隔时用它；0 = 不自动刷新
+  followDuration: true,        // 延迟刷新跟随系统服务监控的检测间隔 duration（见 README「刷新频率口径」）；false = 固定用 refreshSec
+  avgPingCount: 2,             // 游客态推断用：历史落库间隔 = duration × avg_ping_count（面板 config.yaml 的 avg_ping_count，默认 2），推断时除以它还原 duration
+  refreshMinSec: 5,            // 刷新间隔下限（秒），防检测间隔过小打爆接口
+  refreshMaxSec: 3600,         // 刷新间隔上限（秒）
   thresholds: {
     latencyGreen: 200,         // 延迟 <200ms 绿色（Komari 截图：RakSmart 183ms 为绿色，所以绿线必须 >183，取 200；不是官方前端的 100）
     latencyAmber: 300,         // 延迟 <300ms 黄色，否则红色
@@ -107,6 +111,10 @@ var NezhaLatencyConfig = Object.assign({
     regionGroups: [],          // 地区列表：按 service_name 前缀动态分组（见 loadServices），后台增删服务时跟着变
     regionLabel: {},           // 地区行名：前缀 -> 后端服务实际名称（见 loadServices），如 SCCM -> SCCM-v4
     histByServer: {},          // serverId -> {groups: {prefix: {delay, loss, ts, n1h, buckets}}}
+    memberDurationSec: null,   // 登录态从 /api/v1/service/list 拿到的最小 duration（秒），游客为 null
+    inferredStoredSec: null,   // 游客态从历史 data_points 推断的落库间隔（秒）= duration × avg_ping_count
+    refreshSec: null,          // 当前生效的刷新间隔（秒），调试用
+    refreshSource: null,       // 当前间隔来源：'service-list' | 'history-infer' | 'config'
     ws: null, wsTimer: null, refreshTimer: null
   };
   function checkLogin() {
@@ -114,6 +122,64 @@ var NezhaLatencyConfig = Object.assign({
       .then(function (r) { return r.json().then(function (j) { return r.ok && j && j.success === true; }); })
       .then(function (ok) { state.member = !!ok; return state.member; })
       .catch(function () { state.member = false; return false; });
+  }
+  // ---- 延迟刷新频率：跟随系统服务监控的检测间隔 duration ----
+  // 分层获取（口径见 README「刷新频率口径」）：
+  // 1) 登录态：GET /api/v1/service/list（仅登录）返回完整服务配置行，含
+  //    duration（秒）；多个服务取最小值，刷新不慢于最快的那个检测。
+  // 2) 游客态：公开接口不给 duration（/api/v1/service 无此字段、游客版
+  //    /api/v1/setting 也没有），只能用历史 data_points 的落库间隔推断：
+  //    落库间隔 = duration × avg_ping_count（默认 2），除以 CFG.avgPingCount
+  //    还原 duration。注意不要把落库的 60 秒直接当刷新间隔，那是
+  //    duration 30 × 2 的结果，Lang 要的是 30 秒。
+  // 3) 都拿不到：用 CFG.refreshSec 兜底。CFG.refreshSec = 0 表示不自动刷新，
+  //    followDuration = false 表示固定用 refreshSec、不跟随。
+  // 生效间隔夹在 [refreshMinSec, refreshMaxSec] 内；每轮加载后重算，
+  // 系统里改了 duration，下一轮就按新间隔调度（定时器用 setTimeout 链，
+  // 不用写死间隔的 setInterval）。
+  function medianNum(arr) {
+    if (!arr.length) return null;
+    var a = arr.slice().sort(function (x, y) { return x - y; });
+    var mid = Math.floor(a.length / 2);
+    return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
+  }
+  function detectMemberDuration() {
+    if (state.member !== true) return Promise.resolve(null);
+    return apiGet('/api/v1/service/list').then(function (list) {
+      var ds = (Array.isArray(list) ? list : []).map(function (s) {
+        return Number(s && s.duration);
+      }).filter(function (d) { return isFinite(d) && d > 0; });
+      state.memberDurationSec = ds.length ? Math.min.apply(null, ds) : null;
+      return state.memberDurationSec;
+    }).catch(function () { return null; }); // 拿不到就走推断/兜底，不阻塞数据加载
+  }
+  function effectiveRefresh() {
+    if (!(CFG.refreshSec > 0)) return null; // 0 = 不自动刷新
+    var sec = CFG.refreshSec, source = 'config';
+    if (CFG.followDuration !== false) {
+      if (state.memberDurationSec > 0) {
+        sec = state.memberDurationSec; source = 'service-list';
+      } else if (state.inferredStoredSec > 0) {
+        sec = state.inferredStoredSec / Math.max(1, Number(CFG.avgPingCount) || 1);
+        source = 'history-infer';
+      }
+    }
+    var min = Math.max(1, Number(CFG.refreshMinSec) || 5);
+    var max = Math.max(min, Number(CFG.refreshMaxSec) || 3600);
+    sec = Math.round(Math.min(max, Math.max(min, sec)));
+    return { sec: sec, source: source };
+  }
+  function scheduleRefresh() {
+    if (state.refreshTimer) { clearTimeout(state.refreshTimer); state.refreshTimer = null; }
+    var eff = effectiveRefresh();
+    if (!eff) { state.refreshSec = null; state.refreshSource = null; return; }
+    state.refreshSec = eff.sec;
+    state.refreshSource = eff.source;
+    state.refreshTimer = setTimeout(function () {
+      state.refreshTimer = null;
+      if (document.hidden) { scheduleRefresh(); return; } // 页面隐藏跳过本轮，保持节奏
+      loadStripData(); // 加载完成后会按最新间隔重新调度
+    }, eff.sec * 1000);
   }
   function isOnline(srv, nowMs) {
     if (!srv) return false;
@@ -179,8 +245,30 @@ var NezhaLatencyConfig = Object.assign({
     var dayStart = nowMs - 86400000; // 地区分段柱的起点：最近 24 小时
     var groupBucketMs = 3600000, GROUP_BUCKETS = 24; // 卡片条地区分段柱：最近 24 小时分 24 桶（每桶 1 小时）；手机端渲染时相邻两桶合并成 12 段
     var gAgg = {}; // serverId -> prefix -> {lastDelay, lastTs, up1h, down1h}
+    var storedCandidates = []; // 各服务历史落库间隔（秒）候选，游客态推断 duration 用
     var jobs = state.services.map(function (s) {
       return apiGet('/api/v1/service/' + s._id + '/history?period=1d').then(function (data) {
+        // 落库间隔推断：取第一个数据点足够多的服务器序列，看最近 3 小时相邻
+        // 点间隔的中位数。要求至少 5 个间隔且过半间隔接近中位数（±25%），
+        // 避免离线缺口/降采样把间隔算歪；不合格就不推断，走兜底。
+        var series = (data.servers || []).filter(function (sv) {
+          return sv && sv.stats && (sv.stats.data_points || []).length >= 6;
+        })[0];
+        if (series) {
+          var tsList = series.stats.data_points.map(function (p) { return tsToMs(p && p.ts); })
+            .filter(function (m) { return m != null && m >= nowMs - 3 * 3600000; })
+            .sort(function (a, b) { return a - b; });
+          var diffs = [];
+          for (var di = 1; di < tsList.length; di++) {
+            var dd = (tsList[di] - tsList[di - 1]) / 1000;
+            if (dd > 0 && dd <= 3600) diffs.push(dd);
+          }
+          var med = medianNum(diffs);
+          if (med && diffs.length >= 5) {
+            var near = diffs.filter(function (d) { return Math.abs(d - med) <= med * 0.25; }).length;
+            if (near * 2 >= diffs.length) storedCandidates.push(med);
+          }
+        }
         (data.servers || []).forEach(function (sv) {
           var st = sv.stats || {};
           // 地区实时值：该组内所有服务（v4/v6）的数据点都参与，但只有“近期有效”
@@ -233,7 +321,7 @@ var NezhaLatencyConfig = Object.assign({
       // 也给一个空 groups 占位，卡片条才能挂上 -- 行，而不是被静默跳过。
       // 注意：按 history 里出现的服务器建 out（不只按 state.servers），因为
       // 首屏时 WS 可能还没推来服务器列表；WS 到达后 attachCardStrips 会用
-      // 已算好的 groups 渲染，30 秒刷新时再补齐
+      // 已算好的 groups 渲染，下次定时刷新时再补齐
       var sids = {};
       Object.keys(gAgg).forEach(function (k) { sids[k] = true; });
       state.servers.forEach(function (srv) { sids[srv.id] = true; });
@@ -257,6 +345,9 @@ var NezhaLatencyConfig = Object.assign({
         out[sid] = { groups: groups };
       });
       state.histByServer = out;
+      // 多个服务取最小落库间隔（对应最小 duration）；本轮推断不到就清空，
+      // 不拿旧值冒充当前系统设置
+      state.inferredStoredSec = storedCandidates.length ? Math.min.apply(null, storedCandidates) : null;
       attachCardStrips();
       return out;
     });
@@ -294,17 +385,20 @@ var NezhaLatencyConfig = Object.assign({
     }
   }
   // ---- 数据加载（卡片条） ----
-  // 首屏与每 30 秒刷新：先判断登录（供 WS 失败兜底用），再拉服务列表与各服务
-  // 1d 历史汇总出地区延迟/丢包，最后连 WebSocket 拿服务器列表；三步都只为
-  // 首页卡片条服务
+  // 首屏与定时刷新（间隔跟随系统 duration，见 scheduleRefresh）：先判断登录
+  // （供 WS 失败兜底与读 duration 用），再拉服务列表与各服务 1d 历史汇总出
+  // 地区延迟/丢包，最后连 WebSocket 拿服务器列表；都只为首页卡片条服务。
+  // 每轮加载结束（无论成败）按最新拿到的间隔重新调度下一轮。
   function loadStripData() {
     return checkLogin().then(function () {
-      return loadServices();
+      return Promise.all([loadServices(), detectMemberDuration()]);
     }).then(function () {
       connectWS();
       return loadServerLatency();
     }).catch(function (err) {
       try { console.warn('[NezhaLatency] 卡片条数据加载失败：' + (err && err.message ? err.message : err)); } catch (e) {}
+    }).then(function () {
+      scheduleRefresh();
     });
   }
   function tsToMs(ts) { var n = Number(ts); if (!isFinite(n)) return null; return n < 1e12 ? n * 1000 : n; }
@@ -552,12 +646,10 @@ var NezhaLatencyConfig = Object.assign({
     wireB(); // 接管工具栏柱状图按钮 B 为延迟开关（悬浮球已删）
     applyStripsEnabled();
     window.addEventListener('resize', function () { scheduleAttach(); }); // 窗口缩放过手机/电脑分界时重算柱体段数
-    if (CFG.refreshSec > 0) {
-      state.refreshTimer = setInterval(function () {
-        if (document.hidden) return;
-        loadStripData(); // 首页卡片条定时刷新
-      }, CFG.refreshSec * 1000);
-    }
+    // 延迟数据刷新：间隔跟随系统 duration（动态 setTimeout 链，见
+    // scheduleRefresh）。先按兜底间隔排一轮，首轮加载拿到 duration 后
+    // loadStripData 会按新间隔重排。
+    scheduleRefresh();
     // 首页卡片条：页面渲染后尽力挂上（React 会重建卡片 DOM，MutationObserver +
     // 5 秒轮询补挂）
     watchHomeCards();
@@ -701,18 +793,18 @@ var NezhaLatencyConfig = Object.assign({
     let s;
     let l;
 
-    if (p <= 35) {
-      const t = p / 35;
+    if (p <= 50) {
+      const t = p / 50;
       h = lerp(142, 32, t);
       s = lerp(69, 85, t);
       l = lerp(45, 55, t);
-    } else if (p <= 85) {
-      const t = (p - 35) / 50;
+    } else if (p <= 75) {
+      const t = (p - 50) / 25;
       h = lerp(32, 0, t);
       s = lerp(85, 75, t);
       l = lerp(55, 50, t);
     } else {
-      const t = (p - 85) / 15;
+      const t = (p - 75) / 25;
       h = 0;
       s = 75;
       l = lerp(50, 45, t);
