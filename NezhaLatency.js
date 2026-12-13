@@ -633,11 +633,18 @@ var NezhaLatencyConfig = Object.assign({
     for (var i = 0; i < btns.length; i++) {
       if (btns[i].getAttribute('data-nl-wired')) return btns[i];
     }
-    var allIdx = -1;
-    for (var i = 0; i < btns.length; i++) {
-      if ((btns[i].textContent || '').trim() === '全部') { allIdx = i; break; }
+    // 「全部」锚点不一定是 BUTTON（实测为 generic 可点击元素），在全部元素里找，
+    // 再取文档顺序上位于它之前的图标按钮。
+    var anchor = null;
+    var allEls = scope.querySelectorAll('*');
+    for (var i = 0; i < allEls.length; i++) {
+      if (allEls[i].children.length === 0 && (allEls[i].textContent || '').trim() === '全部') { anchor = allEls[i]; break; }
     }
-    if (allIdx < 0) return null;
+    if (!anchor) return null;
+    var allIdx = btns.length;
+    for (var i = 0; i < btns.length; i++) {
+      if (anchor.compareDocumentPosition(btns[i]) & Node.DOCUMENT_POSITION_FOLLOWING) { allIdx = i; break; }
+    }
     // 从“全部”往前数连续的无名图标按钮；取离“全部”最近 3 个中的第 2 个
     var run = [];
     for (var j = allIdx - 1; j >= 0; j--) {
