@@ -135,21 +135,20 @@ body.nl-strips-off .nl-home-strip { display: none !important; }
    随内容宽自适应；纵向卡片不缩进。 */
 .nl-traffic-row { margin-top: 8px; box-sizing: border-box; }
 
-/* 首页卡片延迟条：地区实时值（按后端服务前缀动态分组，各一行），只作展示，不可点 */
-.nl-home-strip { border-top: 1px solid var(--nl-border); padding-top: 8px; width: 100%; box-sizing: border-box; }
-/* 首页卡片条：每地区一行，第一行分左右两半，与下方分段柱左右对齐：左半为地区名 +
-   延迟值（延迟值右对齐到延迟柱右端），右半为丢包率（标签靠左、数值右对齐到丢包柱右端）；
-   下面左右两条分段柱并排（左延迟、右丢包；柱体 12 段横线）。条本身是卡片内最底部元素，只作展示，不可点。 */
-/* 每行：名称（左，垂直居中）| 延迟/丢包双线（中，上下两条）| 数值（右，上下两行）。
+/* 首页卡片延迟条：地区实时值（按后端服务前缀动态分组，各一行），只作展示，不可点。
+   延迟区上方不加分隔横线（与流量行直接相邻）；组与组之间保留浅虚线分隔。 */
+.nl-home-strip { padding-top: 2px; width: 100%; box-sizing: border-box; }
+/* 每行同一行并排：名称（左，垂直居中）| 左半延迟 | 右半丢包，两半等宽。
+   每半内数值在上（标签靠左、数值靠右对齐到线右端）、4px 渐变直线在下。
    横向卡片模式下整条左缩进对齐上方「系统」列（JS 实测统计区左边缘设 padding-left，
    见 alignStripToStats）；纵向卡片不缩进。 */
 .nl-region-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
 .nl-region-row + .nl-region-row { border-top: 1px dashed var(--nl-border); }
 .nl-region-row .nl-region-tag { flex: 0 0 auto; font-weight: 600; color: var(--nl-fg); font-size: 0.625rem; white-space: nowrap; }
-.nl-region-lines { flex: 1 1 auto; min-width: 60px; display: flex; flex-direction: column; gap: 6px; }
-.nl-region-lines .nl-line { height: 4px; border-radius: 999px; }
-.nl-region-vals { flex: 0 0 auto; display: flex; flex-direction: column; gap: 2px; font-size: 0.625rem; color: var(--nl-muted); white-space: nowrap; text-align: right; }
-.nl-region-vals b { color: var(--nl-fg); font-variant-numeric: tabular-nums; }
+.nl-region-half { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.nl-region-half-head { display: flex; justify-content: space-between; gap: 6px; font-size: 0.625rem; color: var(--nl-muted); white-space: nowrap; }
+.nl-region-half-head b { color: var(--nl-fg); font-variant-numeric: tabular-nums; }
+.nl-region-half .nl-line { height: 4px; border-radius: 999px; }
 </style>
 
 <!--延迟显示开关：工具栏柱状图按钮（B），由主脚本接管；右上角悬浮球已删（2026-11-25）-->
@@ -596,8 +595,10 @@ var NezhaLatencyConfig = Object.assign({
     var dTxt = (d == null || isNaN(d)) ? '--' : Math.round(d) + ' ms';
     return '<div class="nl-region-row">' +
       '<span class="nl-region-tag">' + esc(regionLabel(prefix)) + '</span>' +
-      '<div class="nl-region-lines"><div class="nl-line" style="background:' + gradientLine(latColors) + '"></div><div class="nl-line" style="background:' + gradientLine(lossColors) + '"></div></div>' +
-      '<div class="nl-region-vals"><span>延迟 <b>' + dTxt + '</b></span><span>丢包率 <b>' + fmtPct(l) + '</b></span></div>' +
+      '<div class="nl-region-half"><div class="nl-region-half-head"><span>延迟</span><b>' + dTxt + '</b></div>' +
+      '<div class="nl-line" style="background:' + gradientLine(latColors) + '"></div></div>' +
+      '<div class="nl-region-half"><div class="nl-region-half-head"><span>丢包率</span><b>' + fmtPct(l) + '</b></div>' +
+      '<div class="nl-line" style="background:' + gradientLine(lossColors) + '"></div></div>' +
       '</div>';
   }
   function stripInnerHTML(h, online) {
@@ -1056,7 +1057,7 @@ var NezhaLatencyConfig = Object.assign({
           ${data.contents[0]}
         </div>
       </div>
-      <div class="relative h-1.5">
+      <div class="relative h-1">
         <div class="absolute inset-0 bg-neutral-100 dark:bg-neutral-800 rounded-full"></div>
         <div class="absolute inset-0 bg-emerald-500 rounded-full transition-all duration-300 progress-bar" style="width:${data.percentage}%; max-width:100%; background-color:${data.color};"></div>
       </div>`;
