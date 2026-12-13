@@ -553,7 +553,7 @@ var NezhaLatencyConfig = Object.assign({
       for (var j = 0; j < allEls.length; j++) { if (allEls[j].children.length === 0 && allEls[j].textContent.trim() === '系统') { sysLabel = allEls[j]; break; } }
       var baseLeft = sysLabel ? sysLabel.getBoundingClientRect().left : stats.getBoundingClientRect().left;
       var diff = baseLeft - strip.getBoundingClientRect().left;
-      strip.style.paddingLeft = diff > 0 ? Math.round(diff) + 'px' : '';
+      strip.style.marginLeft = diff > 0 ? Math.round(diff) + 'px' : ''; strip.style.width = diff > 0 ? 'calc(100% - ' + Math.round(diff) + 'px)' : '';
     } catch (e) {}
   }
   function attachCardStrips() {
@@ -997,7 +997,7 @@ var NezhaLatencyConfig = Object.assign({
       for (const el of container.querySelectorAll('*')) { if (el.children.length === 0 && el.textContent.trim() === '系统') { sysLabel = el; break; } }
       const baseLeft = sysLabel ? sysLabel.getBoundingClientRect().left : stats.getBoundingClientRect().left;
       const diff = baseLeft - element.getBoundingClientRect().left;
-      element.style.paddingLeft = diff > 0 ? Math.round(diff) + 'px' : '';
+      element.style.marginLeft = diff > 0 ? Math.round(diff) + 'px' : ''; element.style.width = diff > 0 ? 'calc(100% - ' + Math.round(diff) + 'px)' : '';
     } catch (e) {}
   }
 
