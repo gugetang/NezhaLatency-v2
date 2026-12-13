@@ -138,13 +138,15 @@ body.nl-strips-off .nl-home-strip { display: none !important; }
 /* 首页卡片延迟条：地区实时值（按后端服务前缀动态分组，各一行），只作展示，不可点。
    延迟区上方不加分隔横线（与流量行直接相邻）；组与组之间保留浅虚线分隔。 */
 .nl-home-strip { padding-top: 2px; width: 100%; box-sizing: border-box; }
-/* 每行同一行并排：名称（左，垂直居中）| 左半延迟 | 右半丢包，两半等宽。
+/* 每组两行：名称（SCCM-v4 等）独占一行在上，下方左半延迟 | 右半丢包并排，两半等宽。
+   名称不再占左侧宽度，延迟/丢包线左边缘与上方流量进度条左边缘对齐
+   （竖卡同为整行左边缘；横卡同为系统列缩进处）。
    每半内数值在上（标签靠左、数值靠右对齐到线右端）、4px 渐变直线在下。
    横向卡片模式下整条左缩进对齐上方「系统」列（JS 实测统计区左边缘设 padding-left，
    见 alignStripToStats）；纵向卡片不缩进。 */
-.nl-region-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+.nl-region-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; padding: 5px 0; }
 .nl-region-row + .nl-region-row { border-top: 1px dashed var(--nl-border); }
-.nl-region-row .nl-region-tag { flex: 0 0 auto; font-weight: 600; color: var(--nl-fg); font-size: 0.625rem; white-space: nowrap; }
+.nl-region-row .nl-region-tag { flex: 0 0 100%; font-weight: 600; color: var(--nl-fg); font-size: 0.625rem; white-space: nowrap; }
 .nl-region-half { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .nl-region-half-head { display: flex; justify-content: space-between; gap: 6px; font-size: 0.625rem; color: var(--nl-muted); white-space: nowrap; }
 .nl-region-half-head b { color: var(--nl-fg); font-variant-numeric: tabular-nums; }
@@ -682,7 +684,11 @@ var NezhaLatencyConfig = Object.assign({
         if (ch.tagName === 'DIV' && !ch.classList.contains('nl-traffic-row') && !ch.classList.contains('nl-home-strip')) { stats = ch; break; }
       }
       if (!stats) { strip.style.paddingLeft = ''; return; }
-      var diff = stats.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+      var sysLabel = null;
+      var allEls = card.querySelectorAll('*');
+      for (var j = 0; j < allEls.length; j++) { if (allEls[j].children.length === 0 && allEls[j].textContent.trim() === '系统') { sysLabel = allEls[j]; break; } }
+      var baseLeft = sysLabel ? sysLabel.getBoundingClientRect().left : stats.getBoundingClientRect().left;
+      var diff = baseLeft - strip.getBoundingClientRect().left;
       strip.style.paddingLeft = diff > 0 ? Math.round(diff) + 'px' : '';
     } catch (e) {}
   }
@@ -1100,7 +1106,10 @@ var NezhaLatencyConfig = Object.assign({
         if (ch.tagName === 'DIV' && !ch.classList.contains('nl-traffic-row') && !ch.classList.contains('nl-home-strip')) { stats = ch; break; }
       }
       if (!stats) { element.style.paddingLeft = ''; return; }
-      const diff = stats.getBoundingClientRect().left - element.getBoundingClientRect().left;
+      let sysLabel = null;
+      for (const el of container.querySelectorAll('*')) { if (el.children.length === 0 && el.textContent.trim() === '系统') { sysLabel = el; break; } }
+      const baseLeft = sysLabel ? sysLabel.getBoundingClientRect().left : stats.getBoundingClientRect().left;
+      const diff = baseLeft - element.getBoundingClientRect().left;
       element.style.paddingLeft = diff > 0 ? Math.round(diff) + 'px' : '';
     } catch (e) {}
   }
