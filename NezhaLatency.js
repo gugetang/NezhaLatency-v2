@@ -619,14 +619,14 @@ var NezhaLatencyConfig = Object.assign({
   // 定位条件不满足（没找到 3 个按钮或没有“全部”标签）就什么都不做、不报错。
   // B 原来的功能是展开/收起 6 张延迟柱状图；接管后点击只开关卡片条。
   function isIconOnlyButton(el) {
-    if (!el || el.tagName !== 'BUTTON') return false;
+    if (!el || (el.tagName !== 'BUTTON' && el.getAttribute('role') !== 'button')) return false;
     if ((el.textContent || '').trim() !== '') return false;
     if (el.getAttribute('aria-label') || el.getAttribute('title')) return false;
     return el.querySelectorAll('svg').length === 1;
   }
   function findB() {
     var scope = document.querySelector('main') || document.body;
-    var btns = scope.querySelectorAll('button');
+    var btns = scope.querySelectorAll('button, [role="button"]');
     // 已接管过的 B：它被我们写了 title（见 syncBState），按“无名”定义已不
     // 再算无名图标按钮，所以先按 data-nl-wired 标记找回；React 重建后旧节点
     // 已不在 DOM，不会误命中。
@@ -647,9 +647,8 @@ var NezhaLatencyConfig = Object.assign({
     }
     // 从“全部”往前数连续的无名图标按钮；取离“全部”最近 3 个中的第 2 个
     var run = [];
-    for (var j = allIdx - 1; j >= 0; j--) {
-      if (!isIconOnlyButton(btns[j])) break;
-      run.unshift(btns[j]);
+    for (var j = 0; j < allIdx; j++) {
+      if (isIconOnlyButton(btns[j])) run.push(btns[j]);
     }
     if (run.length < 3) return null;
     return run[run.length - 2];
