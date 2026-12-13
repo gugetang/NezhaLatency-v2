@@ -137,16 +137,15 @@ body.nl-strips-off .nl-home-strip { display: none !important; }
 
 /* 首页卡片延迟条：地区实时值（按后端服务前缀动态分组，各一行），只作展示，不可点。
    延迟区上方不加分隔横线（与流量行直接相邻）；组与组之间保留浅虚线分隔。 */
-.nl-home-strip { padding-top: 2px; width: 100%; box-sizing: border-box; }
+.nl-home-strip { padding-top: 6px; width: 100%; box-sizing: border-box; }
 /* 每组两行：名称（SCCM-v4 等）独占一行在上，下方左半延迟 | 右半丢包并排，两半等宽。
    名称不再占左侧宽度，延迟/丢包线左边缘与上方流量进度条左边缘对齐
    （竖卡同为整行左边缘；横卡同为系统列缩进处）。
    每半内数值在上（标签靠左、数值靠右对齐到线右端）、4px 渐变直线在下。
    横向卡片模式下整条左缩进对齐上方「系统」列（JS 实测统计区左边缘设 padding-left，
    见 alignStripToStats）；纵向卡片不缩进。 */
-.nl-region-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; padding: 5px 0; }
-.nl-region-row + .nl-region-row { border-top: 1px dashed var(--nl-border); }
-.nl-region-row .nl-region-tag { flex: 0 0 100%; font-weight: 600; color: var(--nl-fg); font-size: 0.625rem; white-space: nowrap; }
+.nl-region-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; padding: 6px 0; }
+.nl-region-row .nl-region-tag { font-weight: 600; color: var(--nl-fg); font-size: 0.625rem; white-space: nowrap; margin-right: 6px; }
 .nl-region-half { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .nl-region-half-head { display: flex; justify-content: space-between; gap: 6px; font-size: 0.625rem; color: var(--nl-muted); white-space: nowrap; }
 .nl-region-half-head b { color: var(--nl-fg); font-variant-numeric: tabular-nums; }
@@ -596,8 +595,7 @@ var NezhaLatencyConfig = Object.assign({
     }
     var dTxt = (d == null || isNaN(d)) ? '--' : Math.round(d) + ' ms';
     return '<div class="nl-region-row">' +
-      '<span class="nl-region-tag">' + esc(regionLabel(prefix)) + '</span>' +
-      '<div class="nl-region-half"><div class="nl-region-half-head"><span>延迟</span><b>' + dTxt + '</b></div>' +
+      '<div class="nl-region-half"><div class="nl-region-half-head"><span><span class="nl-region-tag">' + esc(regionLabel(prefix)) + '</span>延迟</span><b>' + dTxt + '</b></div>' +
       '<div class="nl-line" style="background:' + gradientLine(latColors) + '"></div></div>' +
       '<div class="nl-region-half"><div class="nl-region-half-head"><span>丢包率</span><b>' + fmtPct(l) + '</b></div>' +
       '<div class="nl-line" style="background:' + gradientLine(lossColors) + '"></div></div>' +
