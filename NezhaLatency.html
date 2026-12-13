@@ -82,7 +82,7 @@ body.nl-strips-off .nl-home-strip { display: none !important; }
 /* 延迟开关状态（工具栏柱状图按钮 B，2026-11-25）：右上角悬浮球已删，开关改由
    官方工具栏第 2 个图标按钮承担。开时 .nl-b-on 高亮（绿描边），关时 .nl-b-off
    变暗；只改描边与透明度，不动按钮原有尺寸、布局与图标。 */
-.nl-b-on { outline: 2px solid #22c55e !important; outline-offset: 1px; opacity: 1 !important; }
+.nl-b-on { opacity: 1 !important; }
 .nl-b-off { opacity: 0.45 !important; }
 
 /* 分段历史条（Komari 风格：30 段，绿/黄/红） */
@@ -691,7 +691,7 @@ var NezhaLatencyConfig = Object.assign({
     } catch (e) {}
   }
   function attachCardStrips() {
-    wireB(); // React 重建 DOM 后重新接管 B（无 B 或条件不符时静默跳过）
+    wireB(); hideServiceCharts(); // React 重建 DOM 后重新接管 B（无 B 或条件不符时静默跳过）
     if (!CFG.attachCards || !state.servers.length || !state.regionGroups.length) return;
     try {
       var nowMs = Date.now();
@@ -795,6 +795,22 @@ var NezhaLatencyConfig = Object.assign({
     b.classList.toggle('nl-b-on', on);
     b.classList.toggle('nl-b-off', !on);
     b.title = on ? '延迟显示：开，点击关闭' : '延迟显示：关，点击开启';
+  }
+  function hideServiceCharts() {
+    try {
+      var leaves = document.querySelectorAll('*');
+      for (var i = 0; i < leaves.length; i++) {
+        var el = leaves[i];
+        if (el.children.length === 0 && (el.textContent || '').trim() === '30 天前') {
+          var card = el;
+          for (var up = 0; up < 8 && card.parentElement; up++) {
+            card = card.parentElement;
+            if ((card.textContent || '').indexOf('在线率') >= 0 && card.querySelectorAll('svg, canvas').length >= 0 && card.children.length >= 2) break;
+          }
+          if (card && card !== document.body) card.style.display = 'none';
+        }
+      }
+    } catch (e) {}
   }
   function wireB() {
     var b = findB();
