@@ -952,7 +952,7 @@ var NezhaLatencyConfig = Object.assign({
     });
   }
 
-  // 「N 天后，流量重置」：由下次更新时间推算剩余天数，无则用周期结束日；
+  // 「N 天后，流量重置」：由后端周期结束日 cycle.to 推算剩余天数（next_update 是统计刷新时间，不是重置日）；
   // 时间无效或已过期返回空串，调用方据此决定是否加入轮换
   function formatResetCountdown(dateString) {
     if (!dateString) return '';
@@ -1145,7 +1145,7 @@ var NezhaLatencyConfig = Object.assign({
         ? new Date(serverData.nextUpdate).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
         : '';
       const color = getHslGradientColor(percentage);
-      const resetText = formatResetCountdown(serverData.nextUpdate || serverData.to);
+      const resetText = formatResetCountdown(serverData.to);
       const contents = [
         `<span class="from-date">${from}</span>
                 <span class="text-neutral-500 dark:text-neutral-400">-</span>
