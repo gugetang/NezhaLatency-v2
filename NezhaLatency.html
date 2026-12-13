@@ -89,6 +89,7 @@ body.nl-strips-off .nl-home-strip { display: none !important; }
 .nl-bars { display: flex; gap: 3px; height: 6px; margin: 4px 0 2px; }
 .nl-bars i { flex: 1; border-radius: 999px; background: var(--nl-grey); min-width: 2px; }
 .nl-bars i.g { background: var(--nl-green); }
+.nl-bars-loss i.g { background: #14b8a6; }
 .nl-bars i.a { background: var(--nl-amber); }
 .nl-bars i.r { background: var(--nl-red); }
 /* Komari 卡片式延迟/丢包条（截图样式）：一行“延迟 xxx ms 丢包率 x.x%”，下面左右两条分段条并排
@@ -101,7 +102,8 @@ body.nl-strips-off .nl-home-strip { display: none !important; }
    截图实测该行字高 22px、条行字高 25px；只改首页条） */
 .nl-home-strip .nl-card-strip-head, .nl-home-strip .nl-card-strip-head b { font-size: 0.625rem; }
 .nl-card-strip-bars { display: flex; gap: 8px; margin-top: 4px; }
-.nl-card-strip-bars .nl-bars { flex: 1; margin: 0; height: 4px; gap: 2px; }
+/* 柱体为等高水平小横线段（截图样式），颜色区分阈值，不做竖柱 */
+.nl-card-strip-bars .nl-bars { flex: 1; margin: 0; height: 5px; gap: 3px; }
 /* 横向列表模式：卡片是横向 flex 行（名称/分隔线/统计三项，合计约 870px，小于卡片
    最小宽 900px）；条挂在卡片内时需要允许换行，宽 100% 的条才能独占一行落到
    卡片底部，而不是被挤进横向一排。只改横向列表里的卡片，网格卡片（纵向 flex）不受影响 */
@@ -114,13 +116,13 @@ body.nl-strips-off .nl-home-strip { display: none !important; }
 /* 首页卡片延迟条：地区实时值（按后端服务前缀动态分组，各一行），只作展示，不可点 */
 .nl-home-strip { border-top: 1px solid var(--nl-border); padding-top: 8px; width: 100%; box-sizing: border-box; }
 /* 首页卡片条：每地区一行，第一行分左右两半，与下方分段柱左右对齐：左半为地区名 +
-   延迟值（延迟值右对齐到延迟柱右端），右半为丢包率（右对齐到丢包柱右端）；
+   延迟值（延迟值右对齐到延迟柱右端），右半为丢包率（标签靠左、数值右对齐到丢包柱右端）；
    下面左右两条分段柱并排（左延迟、右丢包；柱体手机 12 段、电脑 24 段）。条本身是卡片内最底部元素，只作展示，不可点。 */
 /* 第一行两半与下方两条柱等宽（flex:1，间距同为 8px），使延迟值、丢包率各自对齐到对应柱体的右端 */
 .nl-region-head { gap: 8px; }
 .nl-region-head-half { flex: 1; display: flex; align-items: baseline; }
 .nl-region-head-half:first-child { justify-content: space-between; }
-.nl-region-head-half.nl-region-head-right { justify-content: flex-end; }
+.nl-region-head-half.nl-region-head-right { justify-content: space-between; }
 .nl-region-row { padding: 4px 0 1px; }
 .nl-region-row + .nl-region-row { border-top: 1px dashed var(--nl-border); margin-top: 3px; }
 .nl-region-row .nl-region-tag { font-weight: 600; color: var(--nl-fg); }
@@ -464,8 +466,8 @@ var NezhaLatencyConfig = Object.assign({
     }
     var dTxt = (d == null || isNaN(d)) ? '--' : Math.round(d) + ' ms';
     return '<div class="nl-region-row">' +
-      '<div class="nl-card-strip-head nl-region-head"><span class="nl-region-head-half"><span class="nl-region-tag">' + esc(regionLabel(prefix)) + '</span><span>延迟 <b>' + dTxt + '</b></span></span><span class="nl-region-head-half nl-region-head-right"><span>丢包率 <b>' + fmtPct(l) + '</b></span></span></div>' +
-      '<div class="nl-card-strip-bars"><div class="nl-bars">' + barsLat + '</div><div class="nl-bars">' + barsLoss + '</div></div>' +
+      '<div class="nl-card-strip-head nl-region-head"><span class="nl-region-head-half"><span class="nl-region-tag">' + esc(regionLabel(prefix)) + '</span><span>延迟 <b>' + dTxt + '</b></span></span><span class="nl-region-head-half nl-region-head-right"><span>丢包率</span><b>' + fmtPct(l) + '</b></span></div>' +
+      '<div class="nl-card-strip-bars"><div class="nl-bars">' + barsLat + '</div><div class="nl-bars nl-bars-loss">' + barsLoss + '</div></div>' +
       '</div>';
   }
   function stripInnerHTML(h, online) {
@@ -760,7 +762,7 @@ var NezhaLatencyConfig = Object.assign({
 
   function formatFileSize(bytes) {
     if (bytes === 0) return { value: '0', unit: 'B' };
-    const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+    const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
     let size = Number(bytes) || 0;
     let unitIndex = 0;
     while (size >= 1024 && unitIndex < units.length - 1) {
@@ -793,6 +795,16 @@ var NezhaLatencyConfig = Object.assign({
       month: '2-digit',
       day: '2-digit'
     });
+  }
+
+  // 「N 天后，流量重置」：由下次更新时间推算剩余天数，无则用周期结束日；
+  // 时间无效或已过期返回空串，调用方据此决定是否加入轮换
+  function formatResetCountdown(dateString) {
+    if (!dateString) return '';
+    const target = new Date(dateString).getTime();
+    if (Number.isNaN(target)) return '';
+    const days = Math.ceil((target - Date.now()) / 864e5);
+    return days >= 0 ? `${days} 天后，流量重置` : '';
   }
 
   function getHslGradientColor(percentage) {
@@ -915,6 +927,7 @@ var NezhaLatencyConfig = Object.assign({
     setTextIfChanged(element, '.to-date', data.to);
     setTextIfChanged(element, '.percentage-value', `${data.percentage}%`);
     setTextIfChanged(element, '.next-update', data.nextUpdate);
+    setTextIfChanged(element, '.reset-countdown', data.resetText);
 
     const progressBar = element.querySelector('.progress-bar');
     setStyleIfChanged(progressBar, 'width', `${data.percentage}%`);
@@ -957,6 +970,7 @@ var NezhaLatencyConfig = Object.assign({
         ? new Date(serverData.nextUpdate).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
         : '';
       const color = getHslGradientColor(percentage);
+      const resetText = formatResetCountdown(serverData.nextUpdate || serverData.to);
       const contents = [
         `<span class="from-date">${from}</span>
                 <span class="text-neutral-500 dark:text-neutral-400">-</span>
@@ -964,7 +978,10 @@ var NezhaLatencyConfig = Object.assign({
         `<span class="text-[10px] font-medium text-neutral-800 dark:text-neutral-200 percentage-value">${percentage}%</span>`,
         `<span class="text-[10px] font-medium text-neutral-600 dark:text-neutral-300 next-update">${nextUpdate}</span>`
       ];
-      const viewData = { used, total, percentage, from, to, nextUpdate, color, contents };
+      if (resetText) {
+        contents.push(`<span class="text-[10px] font-medium text-neutral-600 dark:text-neutral-300 reset-countdown">${resetText}</span>`);
+      }
+      const viewData = { used, total, percentage, from, to, nextUpdate, resetText, color, contents };
 
       let element = entry?.el || findExistingElement(container, id);
 
@@ -1066,12 +1083,11 @@ var NezhaLatencyConfig = Object.assign({
   function rotateEntries() {
     if (destroyed || document.hidden || entries.size === 0) return;
     toggleIndex += 1;
-    const index = toggleIndex % 3;
 
     pruneEntries();
     for (const entry of entries.values()) {
       const element = entry.el.querySelector('.time-info');
-      const content = entry.contents[index];
+      const content = entry.contents[toggleIndex % entry.contents.length];
       if (!element || !content) continue;
 
       if (entry.fadeTimer) clearTimeout(entry.fadeTimer);
