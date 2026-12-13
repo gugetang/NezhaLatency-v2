@@ -137,14 +137,16 @@ body.nl-strips-off .nl-home-strip { display: none !important; }
 /* 首页卡片条：每地区一行，第一行分左右两半，与下方分段柱左右对齐：左半为地区名 +
    延迟值（延迟值右对齐到延迟柱右端），右半为丢包率（标签靠左、数值右对齐到丢包柱右端）；
    下面左右两条分段柱并排（左延迟、右丢包；柱体 12 段横线）。条本身是卡片内最底部元素，只作展示，不可点。 */
-/* 第一行两半与下方两条柱等宽（flex:1，间距同为 8px），使延迟值、丢包率各自对齐到对应柱体的右端 */
-.nl-region-head { gap: 8px; }
-.nl-region-head-half { flex: 1; display: flex; align-items: baseline; }
-.nl-region-head-half:first-child { justify-content: space-between; }
-.nl-region-head-half.nl-region-head-right { justify-content: space-between; }
-.nl-region-row { padding: 4px 0 1px; }
-.nl-region-row + .nl-region-row { border-top: 1px dashed var(--nl-border); margin-top: 3px; }
-.nl-region-row .nl-region-tag { font-weight: 600; color: var(--nl-fg); }
+/* 每行：名称（左，垂直居中）| 延迟/丢包双线（中，上下两条）| 数值（右，上下两行）。
+   横向卡片模式下整条左缩进对齐上方「系统」列（JS 实测统计区左边缘设 padding-left，
+   见 alignStripToStats）；纵向卡片不缩进。 */
+.nl-region-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+.nl-region-row + .nl-region-row { border-top: 1px dashed var(--nl-border); }
+.nl-region-row .nl-region-tag { flex: 0 0 auto; font-weight: 600; color: var(--nl-fg); font-size: 0.625rem; white-space: nowrap; }
+.nl-region-lines { flex: 1 1 auto; min-width: 60px; display: flex; flex-direction: column; gap: 6px; }
+.nl-region-lines .nl-line { height: 4px; border-radius: 999px; }
+.nl-region-vals { flex: 0 0 auto; display: flex; flex-direction: column; gap: 2px; font-size: 0.625rem; color: var(--nl-muted); white-space: nowrap; text-align: right; }
+.nl-region-vals b { color: var(--nl-fg); font-variant-numeric: tabular-nums; }
 </style>
 
 <!--延迟显示开关：工具栏柱状图按钮（B），由主脚本接管；右上角悬浮球已删（2026-11-25）-->
@@ -590,8 +592,9 @@ var NezhaLatencyConfig = Object.assign({
     }
     var dTxt = (d == null || isNaN(d)) ? '--' : Math.round(d) + ' ms';
     return '<div class="nl-region-row">' +
-      '<div class="nl-card-strip-head nl-region-head"><span class="nl-region-head-half"><span class="nl-region-tag">' + esc(regionLabel(prefix)) + '</span><span>延迟 <b>' + dTxt + '</b></span></span><span class="nl-region-head-half nl-region-head-right"><span>丢包率</span><b>' + fmtPct(l) + '</b></span></div>' +
-      '<div class="nl-card-strip-bars"><div class="nl-line" style="background:' + gradientLine(latColors) + '"></div><div class="nl-line" style="background:' + gradientLine(lossColors) + '"></div></div>' +
+      '<span class="nl-region-tag">' + esc(regionLabel(prefix)) + '</span>' +
+      '<div class="nl-region-lines"><div class="nl-line" style="background:' + gradientLine(latColors) + '"></div><div class="nl-line" style="background:' + gradientLine(lossColors) + '"></div></div>' +
+      '<div class="nl-region-vals"><span>延迟 <b>' + dTxt + '</b></span><span>丢包率 <b>' + fmtPct(l) + '</b></span></div>' +
       '</div>';
   }
   function stripInnerHTML(h, online) {
@@ -661,6 +664,24 @@ var NezhaLatencyConfig = Object.assign({
     });
     return parts.join('|');
   }
+  // 横向卡片：延迟条左缩进对齐上方统计区（「系统」列）左边缘。统计区是卡片的
+  // 原生 div 子元素（非注入行）；实测它与条左边缘的距离设 padding-left，
+  // 服务器名长短/桌面手机都自适应。纵向卡片清除缩进。每次 attach 都重测，
+  // React 重建/窗口缩放后自动跟上。
+  function alignStripToStats(c, strip) {
+    try {
+      var card = c.cardEl;
+      if (!card || !card.closest || !card.closest('.server-inline-list')) { strip.style.paddingLeft = ''; return; }
+      var stats = null;
+      for (var i = 0; i < card.children.length; i++) {
+        var ch = card.children[i];
+        if (ch.tagName === 'DIV' && !ch.classList.contains('nl-traffic-row') && !ch.classList.contains('nl-home-strip')) { stats = ch; break; }
+      }
+      if (!stats) { strip.style.paddingLeft = ''; return; }
+      var diff = stats.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+      strip.style.paddingLeft = diff > 0 ? Math.round(diff) + 'px' : '';
+    } catch (e) {}
+  }
   function attachCardStrips() {
     wireB(); // React 重建 DOM 后重新接管 B（无 B 或条件不符时静默跳过）
     if (!CFG.attachCards || !state.servers.length || !state.regionGroups.length) return;
@@ -687,6 +708,7 @@ var NezhaLatencyConfig = Object.assign({
           // 条必须是挂载元素的最底部：位置不对（模式切换、React 重建后又插了新
           // 节点）就挪到末尾；appendChild 已存在的节点会先把它移走再追加
           if (strip.parentNode !== c.mount || c.mount.lastChild !== strip) c.mount.appendChild(strip);
+          alignStripToStats(c, strip);
           return;
         }
         strip = document.createElement('div');
@@ -694,6 +716,7 @@ var NezhaLatencyConfig = Object.assign({
         strip.innerHTML = stripInnerHTML(h, online);
         strip._nlKey = key;
         c.mount.appendChild(strip);
+        alignStripToStats(c, strip);
       });
     } catch (e) {}
   }
