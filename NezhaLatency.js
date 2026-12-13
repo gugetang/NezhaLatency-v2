@@ -99,9 +99,9 @@ var NezhaLatencyConfig = Object.assign({
   // 状态存 localStorage 'nl-strips-enabled'，'1' = 开（默认），'0' = 关；
   // 读不到或异常时默认开启。显隐用 body 上的 .nl-strips-off class + CSS 控制，
   // 开关关闭期间新注入的条也会自动隐藏。
-  var STRIPS_KEY = 'nl-strips-enabled';
+  var STRIPS_KEY = 'nl-strips-enabled-v2';
   function readStripsEnabled() {
-    try { return localStorage.getItem(STRIPS_KEY) !== '0'; } catch (e) { return true; }
+    try { return localStorage.getItem(STRIPS_KEY) === '1'; } catch (e) { return false; }
   }
   var state = {
     member: null,              // null=未知，true=已登录，false=游客
