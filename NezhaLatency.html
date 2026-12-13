@@ -82,10 +82,6 @@ body.nl-strips-off .nl-home-strip { display: none !important; }
 /* 延迟开关状态（工具栏柱状图按钮 B，2026-11-25）：右上角悬浮球已删，开关改由
    官方工具栏第 2 个图标按钮承担。开时 .nl-b-on 高亮（绿描边），关时 .nl-b-off
    变暗；只改描边与透明度，不动按钮原有尺寸、布局与图标。 */
-.nl-b-on, .nl-b-off { opacity: 1 !important; background: transparent !important; border: none !important; box-shadow: none !important; }
-html.dark .nl-b-on, html.dark .nl-b-off { background: transparent !important; border: 1px solid rgba(255,255,255,.12) !important; border-radius: 999px !important; }
-html.dark .nl-b-on svg, html.dark .nl-b-off svg { filter: grayscale(1) brightness(2.2) !important; }
-html:not(.dark) .nl-b-on svg *, html:not(.dark) .nl-b-off svg * { fill: #2563eb !important; stroke: #2563eb !important; }
 
 
 /* 分段历史条（Komari 风格：30 段，绿/黄/红） */
@@ -795,8 +791,11 @@ var NezhaLatencyConfig = Object.assign({
   function syncBState(b) {
     if (!b) return;
     var on = !!state.stripsEnabled;
-    b.classList.toggle('nl-b-on', on);
-    b.classList.toggle('nl-b-off', !on);
+    // 原代码 server-controls.tsx：三按钮同 class，开/关只换 bg/text 类
+    var onCls = ['bg-blue-600','text-white','dark:bg-blue-100','dark:text-blue-600','inset-shadow-black/20'];
+    var offCls = ['bg-blue-100','text-blue-600','dark:bg-blue-900','dark:text-blue-100'];
+    onCls.forEach(function(c){ b.classList.toggle(c, on); });
+    offCls.forEach(function(c){ b.classList.toggle(c, !on); });
     b.title = on ? '延迟显示：开，点击关闭' : '延迟显示：关，点击开启';
   }
   function hideServiceCharts() {
