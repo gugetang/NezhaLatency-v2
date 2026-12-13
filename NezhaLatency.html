@@ -1137,7 +1137,7 @@ var NezhaLatencyConfig = Object.assign({
       for (const el of container.querySelectorAll('*')) { if (el.children.length === 0 && el.textContent.trim() === '系统') { sysLabel = el; break; } }
       const baseLeft = sysLabel ? sysLabel.getBoundingClientRect().left : stats.getBoundingClientRect().left;
       const diff = baseLeft - element.getBoundingClientRect().left;
-      element.style.paddingLeft = '';
+      element.style.paddingLeft = diff > 0 ? Math.round(diff) + 'px' : '';
     } catch (e) {}
   }
 
