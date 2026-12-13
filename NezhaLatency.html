@@ -85,6 +85,8 @@ body.nl-strips-off .nl-home-strip { display: none !important; }
 
 
 /* 分段历史条（Komari 风格：30 段，绿/黄/红） */
+.nl-b-on, .nl-b-off { background: transparent !important; box-shadow: none !important; color: #2563eb !important; }
+html.dark .nl-b-on, html.dark .nl-b-off { color: #fff !important; }
 .nl-bars { display: flex; gap: 3px; height: 6px; margin: 4px 0 2px; }
 .nl-bars i { flex: 1; border-radius: 999px; background: var(--nl-grey); min-width: 2px; }
 .nl-bars i.g { background: var(--nl-green); }
@@ -792,6 +794,7 @@ var NezhaLatencyConfig = Object.assign({
     if (!b) return;
     var on = !!state.stripsEnabled;
     // 原代码 server-controls.tsx：三按钮同 class，开/关只换 bg/text 类
+    b.classList.toggle('nl-b-on', on); b.classList.toggle('nl-b-off', !on);
     var onCls = ['bg-blue-600','text-white','dark:bg-blue-100','dark:text-blue-600','inset-shadow-black/20'];
     var offCls = ['bg-blue-100','text-blue-600','dark:bg-blue-900','dark:text-blue-100'];
     onCls.forEach(function(c){ b.classList.toggle(c, on); });
