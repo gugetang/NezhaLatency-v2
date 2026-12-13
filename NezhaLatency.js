@@ -1010,11 +1010,7 @@ var NezhaLatencyConfig = Object.assign({
       const color = getHslGradientColor(percentage);
       const resetText = formatResetCountdown(serverData.to);
       const contents = [
-        `<span class="from-date">${from}</span>
-                <span class="text-neutral-500 dark:text-neutral-400">-</span>
-                <span class="to-date">${to}</span>`,
-        `<span class="text-[10px] font-medium text-neutral-800 dark:text-neutral-200 percentage-value">${percentage}%</span>`,
-        `<span class="text-[10px] font-medium text-neutral-600 dark:text-neutral-300 next-update">${nextUpdate}</span>`
+        `<span class="text-[10px] font-medium text-neutral-800 dark:text-neutral-200 percentage-value">${percentage}%</span>`
       ];
       if (resetText) {
         contents.push(`<span class="text-[10px] font-medium text-neutral-600 dark:text-neutral-300 reset-countdown">${resetText}</span>`);
