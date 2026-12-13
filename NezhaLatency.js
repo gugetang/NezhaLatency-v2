@@ -553,7 +553,7 @@ var NezhaLatencyConfig = Object.assign({
       for (var j = 0; j < allEls.length; j++) { if (allEls[j].children.length === 0 && allEls[j].textContent.trim() === '系统') { sysLabel = allEls[j]; break; } }
       var baseLeft = sysLabel ? sysLabel.getBoundingClientRect().left : stats.getBoundingClientRect().left;
       var diff = baseLeft - card.getBoundingClientRect().left - 16;
-      strip.style.marginLeft = diff > 0 ? Math.round(diff) + 'px' : ''; strip.style.width = diff > 0 ? 'calc(100% - ' + (Math.round(diff)+16) + 'px)' : '';
+      strip.style.marginLeft = diff > 0 ? Math.round(diff) + 'px' : ''; strip.style.flexBasis = diff > 0 ? 'calc(100% - ' + (Math.round(diff)+16) + 'px)' : '';
     } catch (e) {}
   }
   function attachCardStrips() {
@@ -997,7 +997,7 @@ var NezhaLatencyConfig = Object.assign({
       for (const el of container.querySelectorAll('*')) { if (el.children.length === 0 && el.textContent.trim() === '系统') { sysLabel = el; break; } }
       const baseLeft = sysLabel ? sysLabel.getBoundingClientRect().left : stats.getBoundingClientRect().left;
       const diff = baseLeft - container.getBoundingClientRect().left - 16;
-      element.style.marginLeft = diff > 0 ? Math.round(diff) + 'px' : ''; element.style.width = diff > 0 ? 'calc(100% - ' + (Math.round(diff)+16) + 'px)' : '';
+      element.style.marginLeft = diff > 0 ? Math.round(diff) + 'px' : ''; element.style.flexBasis = diff > 0 ? 'calc(100% - ' + (Math.round(diff)+16) + 'px)' : '';
     } catch (e) {}
   }
 
@@ -1056,7 +1056,7 @@ var NezhaLatencyConfig = Object.assign({
         element = document.createElement('div');
         element.className = `space-y-1.5 ${INJECTED_CLASS} traffic-stats-for-server-${id.replace(/[^a-zA-Z0-9_-]/g, '-')} nl-traffic-row`;
         element.dataset.trafficServerId = id;
-        element.style.width = '100%';
+        element.style.flexBasis = '100%';
         element.innerHTML = createMarkup(viewData);
         // 整行显示（合并改动）：作为卡片的直接子元素、宽 100%，在横向卡片里
         // 靠 .server-inline-list .cursor-pointer { flex-wrap: wrap } 换行独占
