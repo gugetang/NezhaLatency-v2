@@ -82,7 +82,9 @@ body.nl-strips-off .nl-home-strip { display: none !important; }
 /* 延迟开关状态（工具栏柱状图按钮 B，2026-11-25）：右上角悬浮球已删，开关改由
    官方工具栏第 2 个图标按钮承担。开时 .nl-b-on 高亮（绿描边），关时 .nl-b-off
    变暗；只改描边与透明度，不动按钮原有尺寸、布局与图标。 */
-.nl-b-on, .nl-b-off { opacity: 1 !important; }
+.nl-b-on, .nl-b-off { opacity: 1 !important; background: transparent !important; border: none !important; box-shadow: none !important; }
+html.dark .nl-b-on, html.dark .nl-b-off { background: rgba(255,255,255,.08) !important; border: 1px solid rgba(255,255,255,.18) !important; border-radius: 999px !important; }
+html.dark .nl-b-on svg, html.dark .nl-b-off svg { filter: grayscale(1) brightness(2.2) !important; }
 
 
 /* 分段历史条（Komari 风格：30 段，绿/黄/红） */
