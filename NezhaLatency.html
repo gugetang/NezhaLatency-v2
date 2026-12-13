@@ -115,23 +115,19 @@ html.dark .nl-b-on, html.dark .nl-b-off { color: #dbeafe !important; }
    （width:max-content，列表照常横向滚动），原生子元素不收缩不换行，
    只有注入的流量行/延迟条 flex-basis:100% 整行落底。 */
 .server-inline-list .cursor-pointer {
-  width: max-content;
-  min-width: 100%;
+
 }
 .server-inline-list .cursor-pointer > section:first-child,
 .server-inline-list .cursor-pointer > div:not(.nl-traffic-row):not(.nl-home-strip) {
   flex-shrink: 0;
 }
-.server-inline-list .cursor-pointer { position: relative; }
 .server-inline-list .cursor-pointer > .nl-traffic-row,
 .server-inline-list .cursor-pointer > .nl-home-strip {
-  position: absolute;
-  left: 16px; right: 16px;
-  width: auto;
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
   box-sizing: border-box;
 }
-.server-inline-list .cursor-pointer > .nl-traffic-row { bottom: 76px; }
-.server-inline-list .cursor-pointer > .nl-home-strip { bottom: 8px; }
 /* 流量进度条（合并进来的第 4 个脚本块）：整行显示——作为卡片的直接子元素、
    宽 100%，在横向卡片里换行独占一行，在纵向卡片里自然占满整行；位置在
    延迟条之前（卡片倒数第二行），与上方内容隔开。横向卡片模式下与延迟条
