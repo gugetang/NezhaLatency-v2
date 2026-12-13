@@ -102,8 +102,8 @@ body.nl-strips-off .nl-home-strip { display: none !important; }
    截图实测该行字高 22px、条行字高 25px；只改首页条） */
 .nl-home-strip .nl-card-strip-head, .nl-home-strip .nl-card-strip-head b { font-size: 0.625rem; }
 .nl-card-strip-bars { display: flex; gap: 8px; margin-top: 4px; }
-/* 柱体为等高水平小横线段（截图样式），颜色区分阈值，不做竖柱 */
-.nl-card-strip-bars .nl-bars { flex: 1; margin: 0; height: 5px; gap: 3px; }
+/* 延迟/丢包各一条直线，颜色按 24 小时历史渐变（无分段、无竖柱） */
+.nl-card-strip-bars .nl-line { flex: 1; margin: 0; height: 4px; border-radius: 999px; }
 /* 横向列表模式：卡片是横向 flex 行（名称/分隔线/统计三项，合计约 870px，小于卡片
    最小宽 900px）；条挂在卡片内时需要允许换行，宽 100% 的条才能独占一行落到
    卡片底部，而不是被挤进横向一排。只改横向列表里的卡片，网格卡片（纵向 flex）不受影响 */
@@ -117,7 +117,7 @@ body.nl-strips-off .nl-home-strip { display: none !important; }
 .nl-home-strip { border-top: 1px solid var(--nl-border); padding-top: 8px; width: 100%; box-sizing: border-box; }
 /* 首页卡片条：每地区一行，第一行分左右两半，与下方分段柱左右对齐：左半为地区名 +
    延迟值（延迟值右对齐到延迟柱右端），右半为丢包率（标签靠左、数值右对齐到丢包柱右端）；
-   下面左右两条分段柱并排（左延迟、右丢包；柱体手机 12 段、电脑 24 段）。条本身是卡片内最底部元素，只作展示，不可点。 */
+   下面左右两条分段柱并排（左延迟、右丢包；柱体 12 段横线）。条本身是卡片内最底部元素，只作展示，不可点。 */
 /* 第一行两半与下方两条柱等宽（flex:1，间距同为 8px），使延迟值、丢包率各自对齐到对应柱体的右端 */
 .nl-region-head { gap: 8px; }
 .nl-region-head-half { flex: 1; display: flex; align-items: baseline; }
@@ -152,7 +152,7 @@ var NezhaLatencyConfig = Object.assign({
   // 延迟显示开关（2026-11-25 改为工具栏柱状图按钮 B）：默认开启，点一下
   // 关闭（卡片条全部隐藏），再点恢复；状态存 localStorage
   // 'nl-strips-enabled'，刷新后保持。按钮只开关卡片条显隐。
-  attachCards: true,           // 尽力而为：给官方前端的服务器卡片内最底部加地区实时延迟条（按后端服务前缀动态分组，每行一组：组内最新有效点延迟 + 最近 1 小时丢包 + 最近 24 小时分段柱（手机 12 段、电脑 24 段），截图样式，条只作展示不可点；失败不影响页面）
+  attachCards: true,           // 尽力而为：给官方前端的服务器卡片内最底部加地区实时延迟条（按后端服务前缀动态分组，每行一组：组内最新有效点延迟 + 最近 1 小时丢包 + 最近 24 小时分段柱（12 段横线），截图样式，条只作展示不可点；失败不影响页面）
   wsStaleSec: 90               // WS 的 last_active 超过这么多秒未更新，视为离线
 }, (window.NezhaLatencyConfig || {}));
 </script>
@@ -538,30 +538,41 @@ var NezhaLatencyConfig = Object.assign({
   function regionLabel(prefix) {
     return (state.regionLabel && state.regionLabel[prefix]) || prefix;
   }
-  // 柱体段数：手机（宽 <=768）12 段、电脑 24 段；地区桶按 24 桶（每桶 1 小时）聚合，
-  // 手机端把相邻两桶合并成一段（2 小时）
-  function stripSegmentCount() { return (window.innerWidth || 1024) <= 768 ? 12 : 24; }
+  // 柱体段数：固定 12 段横线（截图样式，段太密会挤成竖柱）；地区桶按 24 桶（每桶 1 小时）聚合，
+  // 渲染时相邻两桶合并成一段（2 小时）
+  function stripSegmentCount() { return 12; }
   function mergeBucketPair(b1, b2) {
     function avg(a, b) { if (a == null) return b; if (b == null) return a; return (a + b) / 2; }
     return { delay: avg(b1.delay, b2.delay), loss: avg(b1.loss, b2.loss) };
   }
   // 截图样式：每地区一行，第一行分左右两半（左半地区名 + 延迟值、右半丢包率，各自对齐到下方对应柱体的右端），下面左右
   // 两条分段柱并排（左延迟、右丢包）；桶内无数据时该段为灰色，不编数值
+  var BAR_COLORS = { g: '#22c55e', a: '#f59e0b', r: '#ef4444', grey: '#9ca3af' };
+  var LOSS_COLORS = { g: '#14b8a6', a: '#f59e0b', r: '#ef4444', grey: '#9ca3af' };
+  // 一条直线渐变: 每桶颜色放在桶中心作色标, CSS 在色标之间平滑过渡, 两端延伸到头尾
+  function gradientLine(colors) {
+    var n = colors.length;
+    if (!n) return BAR_COLORS.grey;
+    var stops = [colors[0] + ' 0%'];
+    for (var i = 0; i < n; i++) stops.push(colors[i] + ' ' + ((i + 0.5) / n * 100).toFixed(1) + '%');
+    stops.push(colors[n - 1] + ' 100%');
+    return 'linear-gradient(90deg,' + stops.join(',') + ')';
+  }
   function stripRegionRowHTML(prefix, g, online) {
     var d = online ? (g && g.delay) : null;
     var l = online ? (g && g.loss) : null;
     var bk = (g && g.buckets) || [];
     var n = stripSegmentCount();
-    var barsLat = '', barsLoss = '';
+    var latColors = [], lossColors = [];
     for (var i = 0; i < n; i++) {
-      var b = n === 24 ? (bk[i] || {}) : mergeBucketPair(bk[2 * i] || {}, bk[2 * i + 1] || {});
-      barsLat += '<i class="' + latencyClass(b.delay) + '"></i>';
-      barsLoss += '<i class="' + lossClass(b.loss) + '"></i>';
+      var b = mergeBucketPair(bk[2 * i] || {}, bk[2 * i + 1] || {});
+      latColors.push(BAR_COLORS[latencyClass(b.delay)]);
+      lossColors.push(LOSS_COLORS[lossClass(b.loss)]);
     }
     var dTxt = (d == null || isNaN(d)) ? '--' : Math.round(d) + ' ms';
     return '<div class="nl-region-row">' +
       '<div class="nl-card-strip-head nl-region-head"><span class="nl-region-head-half"><span class="nl-region-tag">' + esc(regionLabel(prefix)) + '</span><span>延迟 <b>' + dTxt + '</b></span></span><span class="nl-region-head-half nl-region-head-right"><span>丢包率</span><b>' + fmtPct(l) + '</b></span></div>' +
-      '<div class="nl-card-strip-bars"><div class="nl-bars">' + barsLat + '</div><div class="nl-bars nl-bars-loss">' + barsLoss + '</div></div>' +
+      '<div class="nl-card-strip-bars"><div class="nl-line" style="background:' + gradientLine(latColors) + '"></div><div class="nl-line" style="background:' + gradientLine(lossColors) + '"></div></div>' +
       '</div>';
   }
   function stripInnerHTML(h, online) {

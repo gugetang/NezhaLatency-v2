@@ -9,7 +9,7 @@
   // Avoid double injection when custom_code is re-applied in the same page.
   if (document.getElementById('nezha-latency-style')) return;
   var VERSION = 'NezhaLatency-v2';
-  var CSS = "/* ================= 1. Nezha v2 主题变量适配 =================\n   Nezha v2 官方用户前端（nezha-dash-v2 v2.7.0）是 Tailwind v4 + shadcn 风格：\n   :root / html.dark 上定义的是 HSL 三元组变量（--background / --foreground /\n   --card / --primary / --muted-foreground / --border / --destructive /\n   --chart-1..--chart-10），主题由 <html> 的 .dark / .light class +\n   localStorage \"vite-ui-theme\" 控制。这里把它们映射成 --nl-* 变量，并给出去掉\n   Nezha 环境也能用的回退值。 */\n:root {\n  --nl-bg: hsl(var(--background, 0 0% 98%));\n  --nl-card: hsl(var(--card, 0 0% 100%));\n  --nl-fg: hsl(var(--foreground, 20 14.3% 4.1%));\n  --nl-muted: hsl(var(--muted-foreground, 25 5.3% 44.7%));\n  --nl-border: hsl(var(--border, 20 5.9% 90%));\n  --nl-accent: hsl(var(--primary, 24 9.8% 10%));\n  --nl-accent-fg: hsl(var(--primary-foreground, 60 9.1% 97.8%));\n  --nl-danger: hsl(var(--destructive, 0 84.2% 60.2%));\n  --nl-shadow: rgba(0, 0, 0, 0.12);\n  --nl-green: #22c55e;\n  --nl-amber: #f59e0b;\n  --nl-red: #ef4444;\n  --nl-grey: #9ca3af;\n  --nl-accent-solid: #3b82f6;\n}\nhtml.dark {\n  --nl-bg: hsl(var(--background, 30 15% 8%));\n  --nl-card: hsl(var(--card, 20 14.3% 4.1%));\n  --nl-fg: hsl(var(--foreground, 60 9.1% 97.8%));\n  --nl-shadow: rgba(0, 0, 0, 0.45);\n}\n/* 卡片条关闭时：body 加 .nl-strips-off，新注入的条也会自动隐藏 */\nbody.nl-strips-off .nl-home-strip { display: none !important; }\n/* 延迟开关状态（工具栏柱状图按钮 B，2026-11-25）：右上角悬浮球已删，开关改由\n   官方工具栏第 2 个图标按钮承担。开时 .nl-b-on 高亮（绿描边），关时 .nl-b-off\n   变暗；只改描边与透明度，不动按钮原有尺寸、布局与图标。 */\n.nl-b-on { outline: 2px solid #22c55e !important; outline-offset: 1px; opacity: 1 !important; }\n.nl-b-off { opacity: 0.45 !important; }\n\n/* 分段历史条（Komari 风格：30 段，绿/黄/红） */\n.nl-bars { display: flex; gap: 3px; height: 6px; margin: 4px 0 2px; }\n.nl-bars i { flex: 1; border-radius: 999px; background: var(--nl-grey); min-width: 2px; }\n.nl-bars i.g { background: var(--nl-green); }\n.nl-bars-loss i.g { background: #14b8a6; }\n.nl-bars i.a { background: var(--nl-amber); }\n.nl-bars i.r { background: var(--nl-red); }\n/* Komari 卡片式延迟/丢包条（截图样式）：一行“延迟 xxx ms 丢包率 x.x%”，下面左右两条分段条并排\n   尺寸对标卡片原生统计行（nezha-dash bundle 实测：标签/数值均为 text-xs=12px，\n   下方细进度条 h-1=4px；截图实测条文字比原生大 ~26%、柱体约 2 倍，故改小） */\n.nl-card-strip { margin-top: 6px; }\n.nl-card-strip-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.75rem; color: var(--nl-muted); }\n.nl-card-strip-head b { color: var(--nl-fg); font-size: 0.75rem; font-variant-numeric: tabular-nums; }\n/* 首页条字号对标卡片“价格/剩余天数”行（nezha-dash bundle 实测 text-[10px]=10px，\n   截图实测该行字高 22px、条行字高 25px；只改首页条） */\n.nl-home-strip .nl-card-strip-head, .nl-home-strip .nl-card-strip-head b { font-size: 0.625rem; }\n.nl-card-strip-bars { display: flex; gap: 8px; margin-top: 4px; }\n/* 柱体为等高水平小横线段（截图样式），颜色区分阈值，不做竖柱 */\n.nl-card-strip-bars .nl-bars { flex: 1; margin: 0; height: 5px; gap: 3px; }\n/* 横向列表模式：卡片是横向 flex 行（名称/分隔线/统计三项，合计约 870px，小于卡片\n   最小宽 900px）；条挂在卡片内时需要允许换行，宽 100% 的条才能独占一行落到\n   卡片底部，而不是被挤进横向一排。只改横向列表里的卡片，网格卡片（纵向 flex）不受影响 */\n.server-inline-list .cursor-pointer { flex-wrap: wrap; }\n/* 流量进度条（合并进来的第 4 个脚本块）：整行显示——作为卡片的直接子元素、\n   宽 100%，在横向卡片里换行独占一行，在纵向卡片里自然占满整行；位置在\n   延迟条之前（卡片倒数第二行），与上方内容隔开 */\n.nl-traffic-row { margin-top: 8px; }\n\n/* 首页卡片延迟条：地区实时值（按后端服务前缀动态分组，各一行），只作展示，不可点 */\n.nl-home-strip { border-top: 1px solid var(--nl-border); padding-top: 8px; width: 100%; box-sizing: border-box; }\n/* 首页卡片条：每地区一行，第一行分左右两半，与下方分段柱左右对齐：左半为地区名 +\n   延迟值（延迟值右对齐到延迟柱右端），右半为丢包率（标签靠左、数值右对齐到丢包柱右端）；\n   下面左右两条分段柱并排（左延迟、右丢包；柱体手机 12 段、电脑 24 段）。条本身是卡片内最底部元素，只作展示，不可点。 */\n/* 第一行两半与下方两条柱等宽（flex:1，间距同为 8px），使延迟值、丢包率各自对齐到对应柱体的右端 */\n.nl-region-head { gap: 8px; }\n.nl-region-head-half { flex: 1; display: flex; align-items: baseline; }\n.nl-region-head-half:first-child { justify-content: space-between; }\n.nl-region-head-half.nl-region-head-right { justify-content: space-between; }\n.nl-region-row { padding: 4px 0 1px; }\n.nl-region-row + .nl-region-row { border-top: 1px dashed var(--nl-border); margin-top: 3px; }\n.nl-region-row .nl-region-tag { font-weight: 600; color: var(--nl-fg); }";
+  var CSS = "/* ================= 1. Nezha v2 主题变量适配 =================\n   Nezha v2 官方用户前端（nezha-dash-v2 v2.7.0）是 Tailwind v4 + shadcn 风格：\n   :root / html.dark 上定义的是 HSL 三元组变量（--background / --foreground /\n   --card / --primary / --muted-foreground / --border / --destructive /\n   --chart-1..--chart-10），主题由 <html> 的 .dark / .light class +\n   localStorage \"vite-ui-theme\" 控制。这里把它们映射成 --nl-* 变量，并给出去掉\n   Nezha 环境也能用的回退值。 */\n:root {\n  --nl-bg: hsl(var(--background, 0 0% 98%));\n  --nl-card: hsl(var(--card, 0 0% 100%));\n  --nl-fg: hsl(var(--foreground, 20 14.3% 4.1%));\n  --nl-muted: hsl(var(--muted-foreground, 25 5.3% 44.7%));\n  --nl-border: hsl(var(--border, 20 5.9% 90%));\n  --nl-accent: hsl(var(--primary, 24 9.8% 10%));\n  --nl-accent-fg: hsl(var(--primary-foreground, 60 9.1% 97.8%));\n  --nl-danger: hsl(var(--destructive, 0 84.2% 60.2%));\n  --nl-shadow: rgba(0, 0, 0, 0.12);\n  --nl-green: #22c55e;\n  --nl-amber: #f59e0b;\n  --nl-red: #ef4444;\n  --nl-grey: #9ca3af;\n  --nl-accent-solid: #3b82f6;\n}\nhtml.dark {\n  --nl-bg: hsl(var(--background, 30 15% 8%));\n  --nl-card: hsl(var(--card, 20 14.3% 4.1%));\n  --nl-fg: hsl(var(--foreground, 60 9.1% 97.8%));\n  --nl-shadow: rgba(0, 0, 0, 0.45);\n}\n/* 卡片条关闭时：body 加 .nl-strips-off，新注入的条也会自动隐藏 */\nbody.nl-strips-off .nl-home-strip { display: none !important; }\n/* 延迟开关状态（工具栏柱状图按钮 B，2026-11-25）：右上角悬浮球已删，开关改由\n   官方工具栏第 2 个图标按钮承担。开时 .nl-b-on 高亮（绿描边），关时 .nl-b-off\n   变暗；只改描边与透明度，不动按钮原有尺寸、布局与图标。 */\n.nl-b-on { outline: 2px solid #22c55e !important; outline-offset: 1px; opacity: 1 !important; }\n.nl-b-off { opacity: 0.45 !important; }\n\n/* 分段历史条（Komari 风格：30 段，绿/黄/红） */\n.nl-bars { display: flex; gap: 3px; height: 6px; margin: 4px 0 2px; }\n.nl-bars i { flex: 1; border-radius: 999px; background: var(--nl-grey); min-width: 2px; }\n.nl-bars i.g { background: var(--nl-green); }\n.nl-bars-loss i.g { background: #14b8a6; }\n.nl-bars i.a { background: var(--nl-amber); }\n.nl-bars i.r { background: var(--nl-red); }\n/* Komari 卡片式延迟/丢包条（截图样式）：一行“延迟 xxx ms 丢包率 x.x%”，下面左右两条分段条并排\n   尺寸对标卡片原生统计行（nezha-dash bundle 实测：标签/数值均为 text-xs=12px，\n   下方细进度条 h-1=4px；截图实测条文字比原生大 ~26%、柱体约 2 倍，故改小） */\n.nl-card-strip { margin-top: 6px; }\n.nl-card-strip-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.75rem; color: var(--nl-muted); }\n.nl-card-strip-head b { color: var(--nl-fg); font-size: 0.75rem; font-variant-numeric: tabular-nums; }\n/* 首页条字号对标卡片“价格/剩余天数”行（nezha-dash bundle 实测 text-[10px]=10px，\n   截图实测该行字高 22px、条行字高 25px；只改首页条） */\n.nl-home-strip .nl-card-strip-head, .nl-home-strip .nl-card-strip-head b { font-size: 0.625rem; }\n.nl-card-strip-bars { display: flex; gap: 8px; margin-top: 4px; }\n/* 延迟/丢包各一条直线，颜色按 24 小时历史渐变（无分段、无竖柱） */\n.nl-card-strip-bars .nl-line { flex: 1; margin: 0; height: 4px; border-radius: 999px; }\n/* 横向列表模式：卡片是横向 flex 行（名称/分隔线/统计三项，合计约 870px，小于卡片\n   最小宽 900px）；条挂在卡片内时需要允许换行，宽 100% 的条才能独占一行落到\n   卡片底部，而不是被挤进横向一排。只改横向列表里的卡片，网格卡片（纵向 flex）不受影响 */\n.server-inline-list .cursor-pointer { flex-wrap: wrap; }\n/* 流量进度条（合并进来的第 4 个脚本块）：整行显示——作为卡片的直接子元素、\n   宽 100%，在横向卡片里换行独占一行，在纵向卡片里自然占满整行；位置在\n   延迟条之前（卡片倒数第二行），与上方内容隔开 */\n.nl-traffic-row { margin-top: 8px; }\n\n/* 首页卡片延迟条：地区实时值（按后端服务前缀动态分组，各一行），只作展示，不可点 */\n.nl-home-strip { border-top: 1px solid var(--nl-border); padding-top: 8px; width: 100%; box-sizing: border-box; }\n/* 首页卡片条：每地区一行，第一行分左右两半，与下方分段柱左右对齐：左半为地区名 +\n   延迟值（延迟值右对齐到延迟柱右端），右半为丢包率（标签靠左、数值右对齐到丢包柱右端）；\n   下面左右两条分段柱并排（左延迟、右丢包；柱体 12 段横线）。条本身是卡片内最底部元素，只作展示，不可点。 */\n/* 第一行两半与下方两条柱等宽（flex:1，间距同为 8px），使延迟值、丢包率各自对齐到对应柱体的右端 */\n.nl-region-head { gap: 8px; }\n.nl-region-head-half { flex: 1; display: flex; align-items: baseline; }\n.nl-region-head-half:first-child { justify-content: space-between; }\n.nl-region-head-half.nl-region-head-right { justify-content: space-between; }\n.nl-region-row { padding: 4px 0 1px; }\n.nl-region-row + .nl-region-row { border-top: 1px dashed var(--nl-border); margin-top: 3px; }\n.nl-region-row .nl-region-tag { font-weight: 600; color: var(--nl-fg); }";
   var HTML = "<!--延迟显示开关：工具栏柱状图按钮（B），由主脚本接管；右上角悬浮球已删（2026-11-25）-->";
   function inject() {
     if (!document.getElementById('nezha-latency-style')) {
@@ -44,7 +44,7 @@ var NezhaLatencyConfig = Object.assign({
   // 延迟显示开关（2026-11-25 改为工具栏柱状图按钮 B）：默认开启，点一下
   // 关闭（卡片条全部隐藏），再点恢复；状态存 localStorage
   // 'nl-strips-enabled'，刷新后保持。按钮只开关卡片条显隐。
-  attachCards: true,           // 尽力而为：给官方前端的服务器卡片内最底部加地区实时延迟条（按后端服务前缀动态分组，每行一组：组内最新有效点延迟 + 最近 1 小时丢包 + 最近 24 小时分段柱（手机 12 段、电脑 24 段），截图样式，条只作展示不可点；失败不影响页面）
+  attachCards: true,           // 尽力而为：给官方前端的服务器卡片内最底部加地区实时延迟条（按后端服务前缀动态分组，每行一组：组内最新有效点延迟 + 最近 1 小时丢包 + 最近 24 小时分段柱（12 段横线），截图样式，条只作展示不可点；失败不影响页面）
   wsStaleSec: 90               // WS 的 last_active 超过这么多秒未更新，视为离线
 }, (window.NezhaLatencyConfig || {}));
 (function () {
@@ -428,30 +428,41 @@ var NezhaLatencyConfig = Object.assign({
   function regionLabel(prefix) {
     return (state.regionLabel && state.regionLabel[prefix]) || prefix;
   }
-  // 柱体段数：手机（宽 <=768）12 段、电脑 24 段；地区桶按 24 桶（每桶 1 小时）聚合，
-  // 手机端把相邻两桶合并成一段（2 小时）
-  function stripSegmentCount() { return (window.innerWidth || 1024) <= 768 ? 12 : 24; }
+  // 柱体段数：固定 12 段横线（截图样式，段太密会挤成竖柱）；地区桶按 24 桶（每桶 1 小时）聚合，
+  // 渲染时相邻两桶合并成一段（2 小时）
+  function stripSegmentCount() { return 12; }
   function mergeBucketPair(b1, b2) {
     function avg(a, b) { if (a == null) return b; if (b == null) return a; return (a + b) / 2; }
     return { delay: avg(b1.delay, b2.delay), loss: avg(b1.loss, b2.loss) };
   }
   // 截图样式：每地区一行，第一行分左右两半（左半地区名 + 延迟值、右半丢包率，各自对齐到下方对应柱体的右端），下面左右
   // 两条分段柱并排（左延迟、右丢包）；桶内无数据时该段为灰色，不编数值
+  var BAR_COLORS = { g: '#22c55e', a: '#f59e0b', r: '#ef4444', grey: '#9ca3af' };
+  var LOSS_COLORS = { g: '#14b8a6', a: '#f59e0b', r: '#ef4444', grey: '#9ca3af' };
+  // 一条直线渐变: 每桶颜色放在桶中心作色标, CSS 在色标之间平滑过渡, 两端延伸到头尾
+  function gradientLine(colors) {
+    var n = colors.length;
+    if (!n) return BAR_COLORS.grey;
+    var stops = [colors[0] + ' 0%'];
+    for (var i = 0; i < n; i++) stops.push(colors[i] + ' ' + ((i + 0.5) / n * 100).toFixed(1) + '%');
+    stops.push(colors[n - 1] + ' 100%');
+    return 'linear-gradient(90deg,' + stops.join(',') + ')';
+  }
   function stripRegionRowHTML(prefix, g, online) {
     var d = online ? (g && g.delay) : null;
     var l = online ? (g && g.loss) : null;
     var bk = (g && g.buckets) || [];
     var n = stripSegmentCount();
-    var barsLat = '', barsLoss = '';
+    var latColors = [], lossColors = [];
     for (var i = 0; i < n; i++) {
-      var b = n === 24 ? (bk[i] || {}) : mergeBucketPair(bk[2 * i] || {}, bk[2 * i + 1] || {});
-      barsLat += '<i class="' + latencyClass(b.delay) + '"></i>';
-      barsLoss += '<i class="' + lossClass(b.loss) + '"></i>';
+      var b = mergeBucketPair(bk[2 * i] || {}, bk[2 * i + 1] || {});
+      latColors.push(BAR_COLORS[latencyClass(b.delay)]);
+      lossColors.push(LOSS_COLORS[lossClass(b.loss)]);
     }
     var dTxt = (d == null || isNaN(d)) ? '--' : Math.round(d) + ' ms';
     return '<div class="nl-region-row">' +
       '<div class="nl-card-strip-head nl-region-head"><span class="nl-region-head-half"><span class="nl-region-tag">' + esc(regionLabel(prefix)) + '</span><span>延迟 <b>' + dTxt + '</b></span></span><span class="nl-region-head-half nl-region-head-right"><span>丢包率</span><b>' + fmtPct(l) + '</b></span></div>' +
-      '<div class="nl-card-strip-bars"><div class="nl-bars">' + barsLat + '</div><div class="nl-bars nl-bars-loss">' + barsLoss + '</div></div>' +
+      '<div class="nl-card-strip-bars"><div class="nl-line" style="background:' + gradientLine(latColors) + '"></div><div class="nl-line" style="background:' + gradientLine(lossColors) + '"></div></div>' +
       '</div>';
   }
   function stripInnerHTML(h, online) {
