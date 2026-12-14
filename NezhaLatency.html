@@ -108,7 +108,7 @@ html.dark .nl-b-on, html.dark .nl-b-off { color: #dbeafe !important; }
 /* 横向列表模式：卡片是横向 flex 行（名称/分隔线/统计三项，合计约 870px，小于卡片
    最小宽 900px）；条挂在卡片内时需要允许换行，宽 100% 的条才能独占一行落到
    卡片底部，而不是被挤进横向一排。只改横向列表里的卡片，网格卡片（纵向 flex）不受影响 */
-.server-inline-list .cursor-pointer { flex-wrap: wrap; }
+
 /* 横向卡片原生是 nowrap + min-w-900px，列表横向滚动，服务器行与系统统计行同排。
    注入流量/延迟整行需要 flex-wrap，但 wrap 会让原生统计行也换行掉到服务器行下面
    （没加脚本时显示正常、加了就换行，根因在此）。修法：卡片宽度按内容撑开
@@ -117,7 +117,7 @@ html.dark .nl-b-on, html.dark .nl-b-off { color: #dbeafe !important; }
 .server-inline-list .cursor-pointer {
 
 }
-.server-inline-list .cursor-pointer { min-width: 900px; flex-wrap: wrap; }
+.server-inline-list .cursor-pointer { min-width: 900px; position: relative; padding-bottom: 150px; }
 .server-inline-list .cursor-pointer > section:first-child { align-self: center; text-align: center; } .server-inline-list .cursor-pointer > section:first-child * { text-align: center; justify-content: center; } 
 .server-inline-list .cursor-pointer > section:first-child,
 .server-inline-list .cursor-pointer > div:not(.nl-traffic-row):not(.nl-home-strip) {
@@ -690,7 +690,7 @@ var NezhaLatencyConfig = Object.assign({
       for (var j = 0; j < allEls.length; j++) { if (allEls[j].children.length === 0 && allEls[j].textContent.trim() === '系统') { sysLabel = allEls[j]; break; } }
       var baseLeft = sysLabel ? sysLabel.getBoundingClientRect().left : stats.getBoundingClientRect().left;
       var diff = baseLeft - card.getBoundingClientRect().left;
-      strip.style.marginLeft='206px'; strip.style.flex='none'; strip.style.width='797px';
+      strip.style.cssText+='position:absolute;left:206px;bottom:8px;width:797px;margin:0;';
     } catch (e) {}
   }
   function attachCardStrips() {
@@ -1137,7 +1137,7 @@ var NezhaLatencyConfig = Object.assign({
       for (const el of container.querySelectorAll('*')) { if (el.children.length === 0 && el.textContent.trim() === '系统') { sysLabel = el; break; } }
       const baseLeft = sysLabel ? sysLabel.getBoundingClientRect().left : stats.getBoundingClientRect().left;
       const diff = baseLeft - container.getBoundingClientRect().left;
-      element.style.marginLeft='206px'; element.style.flex='none'; element.style.width='797px';
+      element.style.cssText+='position:absolute;left:206px;bottom:76px;width:797px;margin:0;';
     } catch (e) {}
   }
 
