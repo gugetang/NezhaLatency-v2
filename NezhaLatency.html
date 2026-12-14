@@ -149,7 +149,7 @@ html.dark .nl-b-on, html.dark .nl-b-off { color: #dbeafe !important; }
    见 alignStripToStats）；纵向卡片不缩进。 */
 .nl-region-row { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; padding: 4px 0; }
 .nl-region-row .nl-region-tag { font-weight: 600; color: var(--nl-fg); font-size: 0.625rem; white-space: nowrap; margin-right: 6px; }
-.nl-region-half { flex-shrink: 0; display: flex; flex-direction: column; gap: 2px; }
+.nl-region-half { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .nl-region-half-head { display: flex; justify-content: space-between; gap: 6px; font-size: 0.625rem; line-height: 14px; height: 14px; color: var(--nl-muted); white-space: nowrap; }
 .nl-region-half-head b { color: var(--nl-fg); font-variant-numeric: tabular-nums; }
 .nl-region-half .nl-line { height: 4px; border-radius: 999px; }
