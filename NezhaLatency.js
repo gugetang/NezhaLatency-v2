@@ -552,8 +552,8 @@ var NezhaLatencyConfig = Object.assign({
       var allEls = card.querySelectorAll('*');
       for (var j = 0; j < allEls.length; j++) { if (allEls[j].children.length === 0 && allEls[j].textContent.trim() === '系统') { sysLabel = allEls[j]; break; } }
       var baseLeft = sysLabel ? sysLabel.getBoundingClientRect().left : stats.getBoundingClientRect().left;
-      var sec = card.querySelector('section'); var diff = sec ? 185 : baseLeft - card.getBoundingClientRect().left - 16;
-      strip.style.marginLeft = diff > 0 ? Math.round(diff) + 'px' : ''; strip.style.flex='none'; strip.style.minWidth = diff > 0 ? 'calc(100% - ' + (Math.round(diff)+16) + 'px)' : ''; strip.style.width = diff > 0 ? 'calc(100% - ' + (Math.round(diff)+16) + 'px)' : '';
+      var diff = baseLeft - card.getBoundingClientRect().left;
+      strip.style.marginLeft = diff > 0 ? Math.round(diff) + 'px' : ''; strip.style.flexBasis = diff > 0 ? 'calc(100% - ' + (Math.round(diff)+20) + 'px)' : '';
     } catch (e) {}
   }
   function attachCardStrips() {
@@ -996,8 +996,8 @@ var NezhaLatencyConfig = Object.assign({
       let sysLabel = null;
       for (const el of container.querySelectorAll('*')) { if (el.children.length === 0 && el.textContent.trim() === '系统') { sysLabel = el; break; } }
       const baseLeft = sysLabel ? sysLabel.getBoundingClientRect().left : stats.getBoundingClientRect().left;
-      const sec = container.querySelector('section'); const diff = sec ? 185 : baseLeft - container.getBoundingClientRect().left - 16;
-      element.style.marginLeft = diff > 0 ? Math.round(diff) + 'px' : ''; element.style.flex='none'; element.style.minWidth = diff > 0 ? 'calc(100% - ' + (Math.round(diff)+16) + 'px)' : ''; element.style.width = diff > 0 ? 'calc(100% - ' + (Math.round(diff)+16) + 'px)' : '';
+      const diff = baseLeft - container.getBoundingClientRect().left;
+      element.style.marginLeft = diff > 0 ? Math.round(diff) + 'px' : ''; element.style.flexBasis = diff > 0 ? 'calc(100% - ' + (Math.round(diff)+20) + 'px)' : '';
     } catch (e) {}
   }
 
