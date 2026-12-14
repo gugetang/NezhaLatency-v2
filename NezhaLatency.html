@@ -117,7 +117,7 @@ html.dark .nl-b-on, html.dark .nl-b-off { color: #dbeafe !important; }
 .server-inline-list .cursor-pointer {
 
 }
-.server-inline-list .cursor-pointer { width: max-content; min-width: max(900px,100%); position: relative; padding-bottom: 150px; }
+.server-inline-list .cursor-pointer { width: max-content; min-width: max(900px,100%); position: relative; padding-bottom: 170px; }
 .server-inline-list .cursor-pointer > section:first-child { align-self: center; text-align: center; } .server-inline-list .cursor-pointer > section:first-child * { text-align: center; justify-content: center; } 
 .server-inline-list .cursor-pointer > section:first-child,
 .server-inline-list .cursor-pointer > div:not(.nl-traffic-row):not(.nl-home-strip) {
@@ -1138,7 +1138,7 @@ var NezhaLatencyConfig = Object.assign({
       for (const el of container.querySelectorAll('*')) { if (el.children.length === 0 && el.textContent.trim() === '系统') { sysLabel = el; break; } }
       const baseLeft = sysLabel ? sysLabel.getBoundingClientRect().left : stats.getBoundingClientRect().left;
       const diff = baseLeft - container.getBoundingClientRect().left;
-      element.style.cssText+='position:absolute;left:206px;bottom:76px;width:calc(100% - 209px);margin:0;';
+      element.style.cssText+='position:absolute;left:206px;bottom:96px;width:calc(100% - 209px);margin:0;';
     } catch (e) {}
   }
 
