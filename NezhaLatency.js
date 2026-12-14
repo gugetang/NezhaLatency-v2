@@ -553,7 +553,7 @@ var NezhaLatencyConfig = Object.assign({
       for (var j = 0; j < allEls.length; j++) { if (allEls[j].children.length === 0 && allEls[j].textContent.trim() === '系统') { sysLabel = allEls[j]; break; } }
       var baseLeft = sysLabel ? sysLabel.getBoundingClientRect().left : stats.getBoundingClientRect().left;
       var diff = baseLeft - card.getBoundingClientRect().left;
-      strip.style.cssText+='position:absolute;left:206px;bottom:8px;width:797px;margin:0;';
+      strip.style.cssText+='position:absolute;left:206px;bottom:8px;width:calc(100% - 227px);margin:0;';
     } catch (e) {}
   }
   function attachCardStrips() {
@@ -997,7 +997,7 @@ var NezhaLatencyConfig = Object.assign({
       for (const el of container.querySelectorAll('*')) { if (el.children.length === 0 && el.textContent.trim() === '系统') { sysLabel = el; break; } }
       const baseLeft = sysLabel ? sysLabel.getBoundingClientRect().left : stats.getBoundingClientRect().left;
       const diff = baseLeft - container.getBoundingClientRect().left;
-      element.style.cssText+='position:absolute;left:206px;bottom:76px;width:797px;margin:0;';
+      element.style.cssText+='position:absolute;left:206px;bottom:76px;width:calc(100% - 227px);margin:0;';
     } catch (e) {}
   }
 
