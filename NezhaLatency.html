@@ -147,7 +147,7 @@ html.dark .nl-b-on, html.dark .nl-b-off { color: #dbeafe !important; }
    每半内数值在上（标签靠左、数值靠右对齐到线右端）、4px 渐变直线在下。
    横向卡片模式下整条左缩进对齐上方「系统」列（JS 实测统计区左边缘设 padding-left，
    见 alignStripToStats）；纵向卡片不缩进。 */
-.nl-region-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; padding: 4px 0; }
+.nl-region-row { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; padding: 4px 0; }
 .nl-region-row .nl-region-tag { font-weight: 600; color: var(--nl-fg); font-size: 0.625rem; white-space: nowrap; margin-right: 6px; }
 .nl-region-half { flex-shrink: 0; display: flex; flex-direction: column; gap: 2px; }
 .nl-region-half-head { display: flex; justify-content: space-between; gap: 6px; font-size: 0.625rem; line-height: 14px; height: 14px; color: var(--nl-muted); white-space: nowrap; }
