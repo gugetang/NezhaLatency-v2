@@ -224,8 +224,9 @@ var NezhaLatencyConfig = Object.assign({
   }
   function lossClass(v) { // v = loss %
     if (v == null || isNaN(v)) return 'grey';
-    if (v < CFG.thresholds.lossGreen) return 'g';
-    if (v < CFG.thresholds.lossAmber) return 'a';
+    if (v <= 0) return 'g';
+    if (v < 5) return 'yg';
+    if (v < 20) return 'y';
     return 'r';
   }
   // ---- API：统一处理 {success, data, error} 信封；HTTP 200 也可能 success:false ----
@@ -579,7 +580,7 @@ var NezhaLatencyConfig = Object.assign({
   // 截图样式：每地区一行，第一行分左右两半（左半地区名 + 延迟值、右半丢包率，各自对齐到下方对应柱体的右端），下面左右
   // 两条分段柱并排（左延迟、右丢包）；桶内无数据时该段为灰色，不编数值
   var BAR_COLORS = { g: '#22c55e', a: '#f59e0b', r: '#ef4444', grey: '#9ca3af' };
-  var LOSS_COLORS = { g: '#22c55e', a: '#f59e0b', r: '#ef4444', grey: '#9ca3af' };
+  var LOSS_COLORS = { g: '#22c55e', yg: '#84cc16', y: '#eab308', r: '#ef4444', grey: '#9ca3af' };
   // 一条直线渐变: 每桶颜色放在桶中心作色标, CSS 在色标之间平滑过渡, 两端延伸到头尾
   function gradientLine(colors) {
     var n = colors.length;
