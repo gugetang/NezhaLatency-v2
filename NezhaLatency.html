@@ -153,7 +153,7 @@ html.dark .nl-b-on, html.dark .nl-b-off { color: #dbeafe !important; }
 .nl-region-half-head { display: flex; justify-content: space-between; gap: 6px; font-size: 0.625rem; line-height: 14px; height: 14px; color: var(--nl-muted); white-space: nowrap; }
 .nl-region-half-head b { color: var(--nl-fg); font-variant-numeric: tabular-nums; }
 .nl-region-half .nl-line { height: 4px; border-radius: 999px; }
-@media (max-width:900px){.cursor-pointer:not(.server-inline-list .cursor-pointer) .nl-traffic-row,.cursor-pointer:not(.server-inline-list .cursor-pointer) .nl-home-strip{left:20px!important;width:calc(100% - 40px)!important}}
+@media (max-width:900px){.server-card-list .nl-traffic-row,.server-card-list .nl-home-strip{left:20px!important;width:calc(100% - 40px)!important}}
 </style>
 
 <!--延迟显示开关：工具栏柱状图按钮（B），由主脚本接管；右上角悬浮球已删（2026-11-25）-->
@@ -679,7 +679,7 @@ var NezhaLatencyConfig = Object.assign({
   function alignStripToStats(c, strip) {
     try {
       var card = c.cardEl;
-      if (!card || !card.closest || !card.closest('.server-inline-list')) { strip.style.paddingLeft = ''; return; }
+      if (!card || !card.closest || !card.closest('.server-inline-list')) { strip.style.cssText=''; return; }
       var stats = null;
       for (var i = 0; i < card.children.length; i++) {
         var ch = card.children[i];
@@ -691,7 +691,7 @@ var NezhaLatencyConfig = Object.assign({
       for (var j = 0; j < allEls.length; j++) { if (allEls[j].children.length === 0 && allEls[j].textContent.trim() === '系统') { sysLabel = allEls[j]; break; } }
       var baseLeft = sysLabel ? sysLabel.getBoundingClientRect().left : stats.getBoundingClientRect().left;
       var diff = baseLeft - card.getBoundingClientRect().left;
-      strip.style.cssText+='position:absolute;left:206px;bottom:8px;width:calc(100% - 209px);margin:0;';
+      strip.style.cssText='position:absolute;left:206px;bottom:8px;width:calc(100% - 209px);margin:0;';
     } catch (e) {}
   }
   function attachCardStrips() {
@@ -1128,7 +1128,7 @@ var NezhaLatencyConfig = Object.assign({
   // 纵向卡片清除缩进。每次 render 都重测，React 重建/窗口缩放后自动跟上。
   function alignTrafficRow(container, element) {
     try {
-      if (!container.closest || !container.closest('.server-inline-list')) { element.style.paddingLeft = ''; return; }
+      if (!container.closest || !container.closest('.server-inline-list')) { element.style.cssText=''; return; }
       let stats = null;
       for (const ch of container.children) {
         if (ch.tagName === 'DIV' && !ch.classList.contains('nl-traffic-row') && !ch.classList.contains('nl-home-strip')) { stats = ch; break; }
@@ -1138,7 +1138,7 @@ var NezhaLatencyConfig = Object.assign({
       for (const el of container.querySelectorAll('*')) { if (el.children.length === 0 && el.textContent.trim() === '系统') { sysLabel = el; break; } }
       const baseLeft = sysLabel ? sysLabel.getBoundingClientRect().left : stats.getBoundingClientRect().left;
       const diff = baseLeft - container.getBoundingClientRect().left;
-      element.style.cssText+='position:absolute;left:206px;bottom:96px;width:calc(100% - 209px);margin:0;';
+      element.style.cssText='position:absolute;left:206px;bottom:96px;width:calc(100% - 209px);margin:0;';
     } catch (e) {}
   }
 
