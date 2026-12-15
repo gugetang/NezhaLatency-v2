@@ -92,7 +92,7 @@ html.dark .nl-b-on, html.dark .nl-b-off { color: #dbeafe !important; }
 .nl-bars { display: flex; gap: 3px; height: 6px; margin: 4px 0 2px; }
 .nl-bars i { flex: 1; border-radius: 999px; background: var(--nl-grey); min-width: 2px; }
 .nl-bars i.g { background: var(--nl-green); }
-.nl-bars-loss i.g { background: #14b8a6; }
+.nl-bars-loss i.g { background: #22c55e; }
 .nl-bars i.a { background: var(--nl-amber); }
 .nl-bars i.r { background: var(--nl-red); }
 /* Komari 卡片式延迟/丢包条（截图样式）：一行“延迟 xxx ms 丢包率 x.x%”，下面左右两条分段条并排
@@ -579,7 +579,7 @@ var NezhaLatencyConfig = Object.assign({
   // 截图样式：每地区一行，第一行分左右两半（左半地区名 + 延迟值、右半丢包率，各自对齐到下方对应柱体的右端），下面左右
   // 两条分段柱并排（左延迟、右丢包）；桶内无数据时该段为灰色，不编数值
   var BAR_COLORS = { g: '#22c55e', a: '#f59e0b', r: '#ef4444', grey: '#9ca3af' };
-  var LOSS_COLORS = { g: '#14b8a6', a: '#f59e0b', r: '#ef4444', grey: '#9ca3af' };
+  var LOSS_COLORS = { g: '#22c55e', a: '#f59e0b', r: '#ef4444', grey: '#9ca3af' };
   // 一条直线渐变: 每桶颜色放在桶中心作色标, CSS 在色标之间平滑过渡, 两端延伸到头尾
   function gradientLine(colors) {
     var n = colors.length;
@@ -997,29 +997,10 @@ var NezhaLatencyConfig = Object.assign({
 
   function getHslGradientColor(percentage) {
     const p = Math.min(Math.max(Number(percentage), 0), 100);
-    const lerp = (start, end, value) => start + (end - start) * value;
-    let h;
-    let s;
-    let l;
-
-    if (p <= 50) {
-      const t = p / 50;
-      h = lerp(142, 32, t);
-      s = lerp(69, 85, t);
-      l = lerp(45, 55, t);
-    } else if (p <= 75) {
-      const t = (p - 50) / 25;
-      h = lerp(32, 0, t);
-      s = lerp(85, 75, t);
-      l = lerp(55, 50, t);
-    } else {
-      const t = (p - 75) / 25;
-      h = 0;
-      s = 75;
-      l = lerp(50, 45, t);
-    }
-
-    return `hsl(${h.toFixed(0)}, ${s.toFixed(0)}%, ${l.toFixed(0)}%)`;
+    if (p < 50) return '#22c55e';
+    if (p < 75) return '#84cc16';
+    if (p < 90) return '#ef4444';
+    return '#991b1b';
   }
 
   function setTextIfChanged(parent, selector, nextValue) {
