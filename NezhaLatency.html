@@ -1128,7 +1128,7 @@ var NezhaLatencyConfig = Object.assign({
   // 纵向卡片清除缩进。每次 render 都重测，React 重建/窗口缩放后自动跟上。
   function alignTrafficRow(container, element) {
     try {
-      if (!container.closest || !container.closest('.server-inline-list')) { element.style.cssText=''; return; }
+      if (!container.closest || !container.closest('.server-inline-list')) { element.style.cssText='width:100%;'; return; }
       let stats = null;
       for (const ch of container.children) {
         if (ch.tagName === 'DIV' && !ch.classList.contains('nl-traffic-row') && !ch.classList.contains('nl-home-strip')) { stats = ch; break; }
