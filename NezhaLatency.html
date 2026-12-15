@@ -79,6 +79,8 @@ html.dark {
 }
 /* 卡片条关闭时：body 加 .nl-strips-off，新注入的条也会自动隐藏 */
 body.nl-strips-off .nl-home-strip { display: none !important; }
+body.nl-strips-off .server-inline-list .cursor-pointer { padding-bottom: 45px; }
+body.nl-strips-off .server-inline-list .cursor-pointer > .nl-traffic-row { bottom: 8px !important; }
 /* 延迟开关状态（工具栏柱状图按钮 B，2026-11-25）：右上角悬浮球已删，开关改由
    官方工具栏第 2 个图标按钮承担。开时 .nl-b-on 高亮（绿描边），关时 .nl-b-off
    变暗；只改描边与透明度，不动按钮原有尺寸、布局与图标。 */
